@@ -1,9 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import {
+	CHAT_INSTALLERS,
+	chatInstallerOsOrder,
+	chatReleases,
 	classifyDownloadArch,
 	type DownloadArch,
 	type DownloadOS,
 	findChannelRelease,
+	findChatInstaller,
 	findCoreReleaseAsset,
 	findCoreReleaseWithAsset,
 	findReleaseAsset,
@@ -411,5 +415,51 @@ describe("prerelease channels", () => {
 
 	it("reports platforms the channel did not build as absent", () => {
 		expect(findReleaseAsset(nightly, "linux", "intel")).toBeNull();
+	});
+});
+
+describe("chat app releases", () => {
+	const CHAT_ASSETS = [
+		"Ryu_0.1.0_universal.dmg",
+		"Ryu_0.1.0_universal.dmg.sha256",
+		"Ryu_0.1.0_x64-setup.exe",
+		"Ryu_0.1.0_x64-setup.exe.sha256",
+		"Ryu_0.1.0_x64_en-US.msi",
+		"Ryu_0.1.0_x64_en-US.msi.sha256",
+	];
+	const chat = release(CHAT_ASSETS, { id: 5, tag_name: "chat-v0.1.0" });
+	const oldDesktop = release(V011_ASSETS, { id: 9, tag_name: "v0.5.2" });
+
+	it("keeps only stable chat-v releases", () => {
+		const draft = release([], { id: 7, tag_name: "chat-v0.2.0", draft: true });
+		expect(
+			chatReleases([oldDesktop, draft, chat]).map((r) => r.tag_name)
+		).toEqual(["chat-v0.1.0"]);
+	});
+
+	it("finds each installer, never a checksum file or an older desktop build", () => {
+		const names = CHAT_INSTALLERS.map(
+			(installer) =>
+				findChatInstaller([oldDesktop, chat], installer)?.asset.name ?? null
+		);
+		expect(names).toEqual([
+			"Ryu_0.1.0_x64-setup.exe",
+			"Ryu_0.1.0_x64_en-US.msi",
+			"Ryu_0.1.0_universal.dmg",
+		]);
+	});
+
+	it("gives every Mac the universal .dmg", () => {
+		for (const arch of ["arm", "intel"] as const) {
+			expect(
+				resolveDownloadState(chatReleases([chat]), "macos", arch)
+			).toMatchObject({ kind: "ready", servedVersion: "chat-v0.1.0" });
+		}
+	});
+
+	it("puts the visitor's OS first", () => {
+		expect(chatInstallerOsOrder("macos")).toEqual(["macos", "windows"]);
+		expect(chatInstallerOsOrder("windows")).toEqual(["windows", "macos"]);
+		expect(chatInstallerOsOrder(null)).toEqual(["windows", "macos"]);
 	});
 });

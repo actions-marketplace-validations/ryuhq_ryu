@@ -210,14 +210,14 @@ test("documentation uses the exact production external URL and stays retryable a
 		{
 			command: "open_external",
 			args: {
-				url: "https://app.ryuhq.com/docs/extend/develop/agent-integration-guide",
+				url: "https://docs.ryuhq.com/docs/extend/develop/agent-integration-guide",
 			},
 			outcome: "refused",
 		},
 		{
 			command: "open_external",
 			args: {
-				url: "https://app.ryuhq.com/docs/extend/develop/agent-integration-guide",
+				url: "https://docs.ryuhq.com/docs/extend/develop/agent-integration-guide",
 			},
 			outcome: "accepted",
 		},

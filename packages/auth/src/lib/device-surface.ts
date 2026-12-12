@@ -43,6 +43,7 @@ const ISSUED_CLIENT_ID_FIELD = "issuedClientId";
 
 /** Better Auth device-authorization client ids Ryu ships. */
 export const DEVICE_CLIENT_SURFACES = {
+	"ryu-chat": "web",
 	"ryu-cli": "cli",
 	"ryu-extension": "extension",
 	"ryu-mcp": "cli",

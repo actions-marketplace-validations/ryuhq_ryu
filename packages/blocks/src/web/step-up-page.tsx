@@ -2,7 +2,6 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import {
-	isStepUpBlocking,
 	STEP_UP_METHOD_LABEL,
 	type StepUpMethod,
 	type StepUpScope,
@@ -61,16 +60,14 @@ export default function StepUpPage({
 	pending,
 }: StepUpPageProps) {
 	const magicLink = pending.method === "magic-link";
-	const blocking = isStepUpBlocking(pending.scope);
 	const otherMethods = pending.methods.filter(
 		(method) => method !== pending.method
 	);
 
 	return (
 		<Dialog
-			disablePointerDismissal={blocking}
 			onOpenChange={(open) => {
-				if (!(open || blocking)) {
+				if (!open) {
 					onClose();
 				}
 			}}
@@ -102,8 +99,9 @@ export default function StepUpPage({
 								{pending.enrolmentRequired ? (
 									<div className="w-full space-y-4">
 										<p className="text-muted-foreground text-sm">
-											Staff actions need two-factor authentication on your
-											account.
+											{pending.scope === "billing.payout"
+												? "Payouts and credit transfers need an authenticator app on your account. Set one up, then try again."
+												: "Staff actions need two-factor authentication on your account."}
 										</p>
 										<Button
 											className="w-full"
@@ -113,6 +111,7 @@ export default function StepUpPage({
 										>
 											Turn on two-factor
 										</Button>
+										<CancelVerificationButton onClick={onClose} />
 									</div>
 								) : null}
 								{!pending.enrolmentRequired && magicLink ? (
@@ -151,9 +150,7 @@ export default function StepUpPage({
 												{STEP_UP_METHOD_LABEL[method]}
 											</Button>
 										))}
-										{blocking ? null : (
-											<CancelVerificationButton onClick={onClose} />
-										)}
+										<CancelVerificationButton onClick={onClose} />
 									</div>
 								) : null}
 								{pending.enrolmentRequired || magicLink ? null : (
@@ -174,9 +171,7 @@ export default function StepUpPage({
 											onSubmit={onSubmit}
 											otherMethods={otherMethods}
 										/>
-										{blocking ? null : (
-											<CancelVerificationButton onClick={onClose} />
-										)}
+										<CancelVerificationButton onClick={onClose} />
 									</div>
 								)}
 							</StaggerReveal>

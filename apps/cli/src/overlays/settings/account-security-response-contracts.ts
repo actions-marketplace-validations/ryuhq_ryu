@@ -82,7 +82,9 @@ const scope = z.enum([
 	"org.security",
 	"node.destroy",
 	"billing",
+	"billing.payout",
 	"platform.admin",
+	"session.confirm",
 ]);
 const method = z.enum(["totp", "otp", "backup", "password", "magic-link"]);
 export const securityStepUpStatusResponseSchema = nativeResponse(

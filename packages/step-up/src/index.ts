@@ -34,6 +34,7 @@ export type StepUpScope =
 	| "org.security"
 	| "node.destroy"
 	| "billing"
+	| "billing.payout"
 	| "platform.admin"
 	| "session.confirm";
 
@@ -71,6 +72,7 @@ const stepUpScopeSchema = z.enum([
 	"org.security",
 	"node.destroy",
 	"billing",
+	"billing.payout",
 	"platform.admin",
 	"session.confirm",
 ]);
@@ -120,11 +122,6 @@ const stepUpRequiredSchema = z.object({
 
 /** The `error`/`code` value a gated endpoint returns when a step-up is missing. */
 export const STEP_UP_REQUIRED = "STEP_UP_REQUIRED";
-
-/** Whether a step-up scope must keep its confirmation dialog open. */
-export function isStepUpBlocking(scope: StepUpScope): boolean {
-	return scope === "billing";
-}
 
 export interface StepUpClientOptions {
 	/** API origin, no trailing slash, e.g. `https://api.ryuhq.com`. */

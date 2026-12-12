@@ -75,7 +75,7 @@ test("a stored welcome phase resumes on guidance; privacy docs use the exact nat
 			.poll(() => n.calls.filter((c) => c.command === "open_external").length)
 			.toBe(1);
 		expect(n.calls.find((c) => c.command === "open_external")?.args?.url).toBe(
-			"https://onboarding.fixture.invalid/docs/surfaces/desktop/transparency"
+			"https://docs.ryuhq.com/docs/surfaces/desktop/transparency"
 		);
 		await page
 			.getByTestId("onboarding-final-continue")

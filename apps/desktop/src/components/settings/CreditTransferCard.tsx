@@ -249,7 +249,7 @@ function ScopedCreditTransferCard({
 		setCheckingAuthority(true);
 		let mutationStarted = false;
 		try {
-			await stepUp.guard("billing", () => {
+			await stepUp.guard("billing.payout", () => {
 				if (!isCurrentAuthority()) {
 					return Promise.resolve(null);
 				}

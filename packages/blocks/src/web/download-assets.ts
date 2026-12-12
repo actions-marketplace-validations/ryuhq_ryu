@@ -27,7 +27,7 @@ export interface Release {
 	tag_name: string;
 }
 
-export const GITHUB_RELEASES_REPO = "amajorai/ryu";
+export const GITHUB_RELEASES_REPO = "ryuhq/ryu";
 export const RELEASES_PAGE = `https://github.com/${GITHUB_RELEASES_REPO}/releases`;
 // `per_page=100`: GitHub's default page is 30, and the rolling nightly/canary
 // trains keep ~26 prereleases between them, which can push every stable release
@@ -45,8 +45,9 @@ export const GITHUB_REPO = `https://github.com/${GITHUB_RELEASES_REPO}`;
  */
 export const PLATFORM_ASSET_PATTERNS = {
 	macos: {
-		arm: [/aarch64\.dmg$/i, /_aarch64\.dmg$/i],
-		intel: [/x64\.dmg$/i, /_x64\.dmg$/i],
+		// The chat app ships one universal .dmg for both Mac CPUs.
+		arm: [/universal\.dmg$/i, /aarch64\.dmg$/i, /_aarch64\.dmg$/i],
+		intel: [/universal\.dmg$/i, /x64\.dmg$/i, /_x64\.dmg$/i],
 	},
 	windows: {
 		arm: [/arm64.*setup\.exe$/i],
@@ -348,6 +349,88 @@ export function isStableRelease(release: Release): boolean {
 /** Only the stable releases, newest first. */
 export function stableReleases(releases: Release[]): Release[] {
 	return releases.filter(isStableRelease);
+}
+
+/** Tag prefix of the Ryu chat desktop app (`.github/workflows/chat-desktop.yml`). */
+export const CHAT_RELEASE_TAG_PREFIX = "chat-v";
+
+/**
+ * A stable release of the Ryu chat desktop app.
+ *
+ * The same GitHub repo also carries the older Ryu Desktop (`v0.5.x`, nightly,
+ * canary) and Ryu Core releases; the website's download buttons hand out only
+ * the chat app, so they resolve against this list.
+ */
+export function isChatRelease(release: Release): boolean {
+	return (
+		isStableRelease(release) &&
+		release.tag_name.startsWith(CHAT_RELEASE_TAG_PREFIX)
+	);
+}
+
+/** Stable chat app releases, newest first. */
+export function chatReleases(releases: Release[]): Release[] {
+	return releases.filter(isChatRelease);
+}
+
+export type ChatInstallerId = "macos-dmg" | "windows-exe" | "windows-msi";
+
+export interface ChatInstaller {
+	/** File extension shown beside the OS name. */
+	extension: ".dmg" | ".exe" | ".msi";
+	id: ChatInstallerId;
+	os: Extract<DownloadOS, "macos" | "windows">;
+	pattern: RegExp;
+	/** The OS's main download; the others are secondary links. */
+	primary: boolean;
+}
+
+/** Every installer a chat release ships (`chat-desktop.yml` bundles). */
+export const CHAT_INSTALLERS: readonly ChatInstaller[] = [
+	{
+		id: "windows-exe",
+		extension: ".exe",
+		os: "windows",
+		pattern: /_x64-setup\.exe$/i,
+		primary: true,
+	},
+	{
+		id: "windows-msi",
+		extension: ".msi",
+		os: "windows",
+		pattern: /_x64_en-US\.msi$/i,
+		primary: false,
+	},
+	{
+		id: "macos-dmg",
+		extension: ".dmg",
+		os: "macos",
+		pattern: /_universal\.dmg$/i,
+		primary: true,
+	},
+];
+
+/** The installer OSes, the visitor's own first. */
+export function chatInstallerOsOrder(
+	detected: DownloadOS | null
+): ("macos" | "windows")[] {
+	return detected === "macos" ? ["macos", "windows"] : ["windows", "macos"];
+}
+
+/** Newest stable chat release that carries this installer. */
+export function findChatInstaller(
+	releases: Release[],
+	installer: ChatInstaller
+): { release: Release; asset: ReleaseAsset } | null {
+	for (const release of chatReleases(releases)) {
+		const asset = release.assets?.find((candidate) =>
+			installer.pattern.test(candidate.name)
+		);
+		if (asset) {
+			return { release, asset };
+		}
+	}
+	return null;
 }
 
 /** The rolling prerelease channels, offered under Developers. */

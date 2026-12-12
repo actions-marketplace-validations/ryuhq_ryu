@@ -1,6 +1,7 @@
 import { client, mongoClient } from "@ryu/db";
 import { env } from "@ryu/env/server";
 import type { BetterAuthOptions } from "better-auth";
+import { DEVICE_FLOW_IP_RULES } from "../lib/device-flow-limits.ts";
 import { sessionCookieCache } from "../lib/session-cache.ts";
 import { validateProviderUserInfo } from "../lib/social-link-email-verified.ts";
 import { ACCOUNT_LINKING_SOCIAL_PROVIDER_IDS } from "../lib/social-provider-policy.ts";
@@ -53,10 +54,10 @@ export const baseAuthOptions = {
 		customRules: {
 			"/oauth2/token": { window: 60, max: 30 },
 			"/oauth2/register": { window: 60, max: 10 },
-			"/device/code": { window: 60, max: 10 },
-			"/device/token": { window: 60, max: 10 },
-			"/device/approve": { window: 60, max: 10 },
-			"/device/deny": { window: 60, max: 10 },
+			// Per-IP ceilings on the device flow. The `/device` entry replaces
+			// the device-authorization plugin's own rule (5 lookups per IP per
+			// 30 minutes). See lib/device-flow-limits.ts.
+			...DEVICE_FLOW_IP_RULES,
 			"/scim/v2/*": { window: 60, max: 120 },
 		},
 	},

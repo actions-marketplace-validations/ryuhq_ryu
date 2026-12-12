@@ -54,6 +54,17 @@ export const STEP_UP_CONFIRM_COPY = {
 		totp: "Enter the code from your authenticator app to complete this billing action.",
 		undo: "You're about to complete this billing action. This can't be undone.",
 	},
+	"billing.payout": {
+		backup:
+			"Enter one of your backup codes to change payout details, request a payout or transfer credits.",
+		"magic-link":
+			"Enter the verification link we emailed you to change payout details, request a payout or transfer credits.",
+		otp: "Enter the code we emailed you to change payout details, request a payout or transfer credits.",
+		password:
+			"Enter your current password to change payout details, request a payout or transfer credits.",
+		totp: "Enter the code from your authenticator app to change payout details, request a payout or transfer credits.",
+		undo: "You're about to change payout details, request a payout or transfer credits. This can't be undone.",
+	},
 	"node.destroy": {
 		backup:
 			"Enter one of your backup codes to remove or transfer a cloud node, or delete a Box.",

@@ -1,0 +1,236 @@
+/* Establish the root theme order even when this private module loads first. */
+@layer properties, theme, base, components, utilities;
+
+/*
+ * The viewer chrome for MediaLightbox. Colors are the host theme's tokens, so
+ * the viewer follows light and dark; ramka's own stylesheet handles zoom,
+ * gestures and the open/close morph.
+ */
+@layer components {
+	.trigger {
+		display: block;
+		inline-size: 100%;
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		text-align: start;
+		cursor: zoom-in;
+		background: none;
+		border: 0;
+	}
+
+	.trigger:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	.videoFrame {
+		position: relative;
+		display: block;
+	}
+
+	.videoFrame video {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	.play {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
+	}
+
+	.play svg {
+		box-sizing: content-box;
+		inline-size: 1.25rem;
+		block-size: 1.25rem;
+		padding: 0.75rem;
+		color: var(--foreground);
+		background: color-mix(in oklab, var(--background) 80%, transparent);
+		border-radius: 9999px;
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+	}
+
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 220;
+		background: color-mix(in oklab, var(--background) 92%, transparent);
+		opacity: calc(1 - var(--lightbox-pull-progress, 0));
+		backdrop-filter: blur(8px);
+		transition: opacity 200ms ease;
+	}
+
+	.backdrop[data-closed] {
+		opacity: 0;
+	}
+
+	.backdrop[data-pulling] {
+		transition: none;
+	}
+
+	.content {
+		position: fixed;
+		inset: 0;
+		z-index: 221;
+		color: var(--foreground);
+		outline: none;
+	}
+
+	.item {
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding-block: calc(4.5rem + env(safe-area-inset-top, 0px))
+			calc(5.5rem + env(safe-area-inset-bottom, 0px));
+		padding-inline: 1rem;
+		container-type: size;
+	}
+
+	/* A click on blank space falls through to the dialog, which closes it. */
+	.item,
+	.zoom {
+		pointer-events: none;
+	}
+
+	.media {
+		overflow: hidden;
+		pointer-events: auto;
+		border-radius: 0.5rem;
+	}
+
+	.media img,
+	.video {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: contain;
+	}
+
+	.video {
+		background: var(--muted);
+	}
+
+	.toolbar {
+		position: absolute;
+		inset-block-start: calc(1rem + env(safe-area-inset-top, 0px));
+		inset-inline-end: 1rem;
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	.footer {
+		position: absolute;
+		inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+		inset-inline: 1rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		align-items: center;
+		pointer-events: none;
+	}
+
+	.toolbar,
+	.footer {
+		opacity: calc(1 - var(--lightbox-pull-progress, 0));
+		transition: opacity 200ms ease;
+	}
+
+	.content[data-closed] .toolbar,
+	.content[data-closed] .footer {
+		opacity: 0;
+	}
+
+	.caption {
+		max-inline-size: min(40rem, 100%);
+		padding: 0.375rem 0.875rem;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--muted-foreground);
+		text-align: center;
+		pointer-events: auto;
+		background: color-mix(in oklab, var(--background) 80%, transparent);
+		border-radius: 9999px;
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+	}
+
+	.zoomBar {
+		display: flex;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		pointer-events: auto;
+		background: color-mix(in oklab, var(--background) 80%, transparent);
+		border: 1px solid var(--border);
+		border-radius: 9999px;
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+	}
+
+	.button,
+	.zoomButton {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		color: var(--muted-foreground);
+		cursor: pointer;
+		border: 0;
+		border-radius: 9999px;
+		transition:
+			background-color 150ms ease,
+			color 150ms ease;
+	}
+
+	.button {
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		background: color-mix(in oklab, var(--background) 80%, transparent);
+		border: 1px solid var(--border);
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+	}
+
+	.zoomButton {
+		inline-size: 2rem;
+		block-size: 2rem;
+		background: transparent;
+	}
+
+	.button svg,
+	.zoomButton svg {
+		inline-size: 1rem;
+		block-size: 1rem;
+	}
+
+	.button:hover,
+	.zoomButton:hover:not(:disabled) {
+		color: var(--foreground);
+		background: var(--muted);
+	}
+
+	.button:focus-visible,
+	.zoomButton:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	.zoomButton:disabled {
+		cursor: default;
+		opacity: 0.5;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.backdrop,
+		.toolbar,
+		.footer,
+		.button,
+		.zoomButton {
+			transition: none;
+		}
+	}
+}

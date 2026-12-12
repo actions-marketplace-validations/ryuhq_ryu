@@ -28,10 +28,7 @@ permissions:
   id-token: write          # OIDC token for artifact attestation
   attestations: write      # gh attestation
 
-# A tag push and a manual dispatch for the same tag used to leave two full
-# release matrices competing for the tiny public macOS pool. Keep one authoritative
-# run per tag; a newer dispatch cancels the stale queued matrix instead of making a
-# release wait hours behind work that can no longer publish anything useful.
+# One run per tag: a newer run cancels the stale one (the macOS pool is small).
 concurrency:
   group: public-release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: true
@@ -101,7 +98,18 @@ jobs:
       - name: Compile
         shell: bash
         run: bash .github/scripts/compile-tui.sh
+      # Rekor can answer 500: retry once. See README ("Attestation retry").
       - name: Attest build provenance
+        id: attest
+        continue-on-error: true
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: |
+            dist/ryu-cli-*
+      - if: steps.attest.outcome == 'failure'
+        run: sleep 60
+      - name: Attest build provenance (retry)
+        if: steps.attest.outcome == 'failure'
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
         with:
           subject-path: |
@@ -192,16 +200,23 @@ jobs:
           # NO tagName/releaseName: those make tauri-action publish to the release
           # itself, which 403s for GITHUB_TOKEN. Build only; upload is below.
           args: ${{ matrix.args }}
-      # Copy the bundles out, stamp the arch into the macOS updater bundle, and
-      # rename by the artifact-name rule BEFORE attestation, so the attested names
-      # are the published ones. Shared with the rolling canary/nightly workflows;
-      # see .github/scripts/collect-desktop-installers.sh for the full rationale.
+      # Renames BEFORE attestation so the attested names are the published ones;
+      # see .github/scripts/collect-desktop-installers.sh.
       - name: Collect desktop installers
         shell: bash
         env:
           TAURI_ARGS: ${{ matrix.args }}
         run: bash .github/scripts/collect-desktop-installers.sh
       - name: Attest build provenance
+        id: attest
+        continue-on-error: true
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: dist-desktop/*
+      - if: steps.attest.outcome == 'failure'
+        run: sleep 60
+      - name: Attest build provenance (retry)
+        if: steps.attest.outcome == 'failure'
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
         with:
           subject-path: dist-desktop/*
@@ -236,9 +251,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libx11-dev libx11-xcb-dev libxt-dev libxtst-dev libxinerama-dev libxkbcommon-dev libxkbfile-dev libxrandr-dev libxi-dev libxcursor-dev libxss-dev
       - run: bun install
-      # `build` only runs electron-vite; `dist` is the one that packages installers
-      # via electron-builder. --publish never: the upload step below owns that, so
-      # electron-builder never needs a token or races the release.
+      # `dist` packages installers and the latest*.yml update feed; --publish
+      # never: the upload step below owns publishing.
       - name: Package Island
         working-directory: apps/island
         env:
@@ -253,6 +267,15 @@ jobs:
         shell: bash
         run: bash .github/scripts/collect-island-installers.sh
       - name: Attest build provenance
+        id: attest
+        continue-on-error: true
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: dist-island/*
+      - if: steps.attest.outcome == 'failure'
+        run: sleep 60
+      - name: Attest build provenance (retry)
+        if: steps.attest.outcome == 'failure'
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
         with:
           subject-path: dist-island/*
@@ -270,10 +293,8 @@ jobs:
     # Standard runners only: a larger (-xlarge) one is billed even on a public
     # repository and refused unpaid. macOS ryu-core takes 37 to 71 min here.
     runs-on: ${{ matrix.os }}
-    # Guard for vendored CMake builds, as in .cargo/config.toml: CMake >= 4.0
-    # (current runner images) refuses a project whose cmake_minimum_required is
-    # below 3.5 unless this is set. Opus no longer needs it: opus 0.4 builds its
-    # bundled libopus through opusic-sys, whose CMakeLists requires CMake >= 3.16.
+    # As in .cargo/config.toml: CMake >= 4.0 refuses vendored projects that
+    # declare cmake_minimum_required below 3.5 unless this is set.
     env:
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
     strategy:
@@ -296,17 +317,16 @@ jobs:
           RYU_RELEASE_SIGNING_PUBKEY: ${{ vars.RYU_RELEASE_SIGNING_PUBKEY }}
         run: node .github/scripts/release-signing-key-gate.mjs
 
-      # pkg-config + libssl-dev for openssl-sys, libdbus-1-dev / dbus for
-      # libdbus-sys. No system libopus: opus 0.4 (opusic-sys, default `bundled`)
-      # compiles libopus from source with CMake and links it statically, so
-      # ryu-core needs no libopus to build or to run.
+      # No system libopus: opus 0.4 (opusic-sys, `bundled`) builds it from source
+      # and links it statically. macOS needs only pkg-config; see the README
+      # ("Rust build dependencies").
       - name: Linux build deps
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev libdbus-1-dev
 
       - name: macOS build deps
         if: runner.os == 'macOS'
-        run: brew install dbus pkg-config
+        run: command -v pkg-config >/dev/null || brew install pkgconf
 
       - name: Install protoc (prost-build)
         uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
@@ -319,10 +339,8 @@ jobs:
           workspaces: ${{ matrix.target.dir }}
           key: ${{ runner.os == 'Linux' && matrix.os || '' }}
 
-      # Core MUST carry its shipped-but-not-default features (`sandbox-wasmtime`,
-      # `voice-parakeet`, `voice-vad`); the flag lives on the matrix row because
-      # `ryu-gateway` declares none of them. Rationale, and where every ryu-core
-      # build site is listed, in .github/scripts/build-cargo-target.sh.
+      # Core MUST carry its shipped-but-not-default features (matrix row);
+      # see .github/scripts/build-cargo-target.sh.
       - name: Build
         shell: bash
         env:
@@ -343,8 +361,7 @@ jobs:
           FEATURES: ${{ matrix.target.features }}
         run: bash .github/scripts/assert-feature-set.sh
 
-      # Asset `<asset>-<os>-<arch>[.exe]` + `.sha256`; macOS arch from `uname -m`
-      # (macos-15 is Apple Silicon, macos-15-intel x86_64).
+      # Asset `<asset>-<os>-<arch>[.exe]` + `.sha256`; macOS arch from `uname -m`.
       - name: Package
         shell: bash
         env:
@@ -354,6 +371,15 @@ jobs:
         run: bash .github/scripts/package-binary.sh
 
       - name: Attest build provenance
+        id: attest
+        continue-on-error: true
+        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        with:
+          subject-path: dist/ryu-*
+      - if: steps.attest.outcome == 'failure'
+        run: sleep 60
+      - name: Attest build provenance (retry)
+        if: steps.attest.outcome == 'failure'
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
         with:
           subject-path: dist/ryu-*
@@ -367,12 +393,9 @@ jobs:
         run: bash .github/scripts/upload-release-assets.sh "$TAG" dist fail "no files in dist/ to upload"
 
   # ── Updater feed ────────────────────────────────────────────────────────────
-  # Assembles `latest.json` (and its `latest-beta.json` copy) from the signed
-  # artifacts the desktop job uploaded; without it the app can never self-update.
-  # It cannot be part of the desktop job: that job is a MATRIX, and the feed needs
-  # every platform's artifact present. `if: always()` is deliberate: one platform
-  # failing should still publish a feed for the platforms that did build. See
-  # .github/scripts/stable-updater-feed.sh.
+  # Assembles `latest.json` (+ `latest-beta.json`) from every desktop leg's signed
+  # artifacts. `if: always()`: one failed platform still leaves a feed for the
+  # others. See .github/scripts/stable-updater-feed.sh.
   updater-feed:
     needs: desktop
     if: always()
@@ -387,12 +410,8 @@ jobs:
         run: bash .github/scripts/stable-updater-feed.sh
 
   # Flip the release from prerelease to stable — the LAST thing that happens.
-  # `notes` creates it as a prerelease so it never answers `releases/latest`
-  # mid-build (see .github/scripts/stable-release-notes.sh). `needs` without `if:`
-  # means one failed or cancelled build leaves it a prerelease: the safe state,
-  # downloadable but not served to install.sh or the updater as stable. The build
-  # jobs are listed explicitly because `updater-feed` runs `if: always()` and so
-  # succeeds even when `desktop` failed.
+  # `needs` without `if:`: one failed build leaves it a prerelease (the safe
+  # state). Build jobs are listed because `updater-feed` runs `if: always()`.
   promote:
     needs: [notes, tui, desktop, island, build, updater-feed]
     runs-on: ubuntu-latest
@@ -400,10 +419,8 @@ jobs:
       - name: Promote prerelease to stable
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Load-bearing: this job has NO checkout, so without GH_REPO every `gh`
-          # call dies "fatal: not a git repository". v0.1.10 built all 41 assets
-          # green and then sat as a PRERELEASE, invisible to install.sh,
-          # install.ps1 and Core's stable updater, because of exactly this.
+          # Load-bearing: no checkout here, so `gh` needs GH_REPO (v0.1.10 stuck
+          # as a prerelease without it).
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
         shell: bash

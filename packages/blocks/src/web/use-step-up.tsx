@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	isStepUpBlocking,
 	isStepUpRequired,
 	STEP_UP_METHOD_LABEL,
 	type StepUpClient,
@@ -297,42 +296,35 @@ export function useStepUp({
 		<>
 			{page}
 			<Dialog
-				disablePointerDismissal={
-					pending ? isStepUpBlocking(pending.scope) : false
-				}
+				// Every confirmation can be backed out of: Esc, a click outside, the
+				// corner close and Cancel all resolve the guard with `false`, so the
+				// caller sees "nothing ran" and resets its own busy state.
 				onOpenChange={(open) => {
 					if (!open) {
-						if (pending && isStepUpBlocking(pending.scope)) {
-							return;
-						}
 						close(false);
 					}
 				}}
 				open={pending !== null && !pageMode}
 			>
-				<DialogContent
-					className="max-w-md"
-					showCloseButton={pending ? !isStepUpBlocking(pending.scope) : true}
-				>
+				<DialogContent className="max-w-md">
 					<DialogHeader>
 						<DialogTitle>Confirm it&apos;s you</DialogTitle>
 						<DialogDescription>
 							{pending ? stepUpPromptLine(pending) : null}
 						</DialogDescription>
 					</DialogHeader>
-					{pending && isStepUpBlocking(pending.scope) ? (
-						<p className="text-muted-foreground text-sm">
-							This confirmation stays open until you enter the current code from
-							your authenticator app.
-						</p>
-					) : null}
 
 					{pending?.enrolmentRequired ? (
-						// Staff scopes take no emailed fallback, so there is nothing to type
-						// here, the only way forward is enrolling a real second factor.
+						// Staff scopes and money-out (`billing.payout`) take no emailed
+						// fallback, so there is nothing to type here, the only way forward
+						// is enrolling a real second factor (`stepUpRequiresEnrolled2fa`).
+						// Other customer scopes, billing included, offer an emailed code to
+						// accounts without 2FA.
 						<div className="space-y-4">
 							<p className="text-muted-foreground text-sm">
-								Staff actions need two-factor authentication on your account.
+								{pending.scope === "billing.payout"
+									? "Payouts and credit transfers need an authenticator app on your account. Set one up, then try again."
+									: "Staff actions need two-factor authentication on your account."}
 							</p>
 							<Button
 								className="w-full"
@@ -415,6 +407,17 @@ export function useStepUp({
 							}}
 							otherMethods={pending.methods.filter((m) => m !== pending.method)}
 						/>
+					) : null}
+
+					{pending ? (
+						<Button
+							className="w-full"
+							onClick={() => close(false)}
+							size="lg"
+							variant="ghost"
+						>
+							Cancel
+						</Button>
 					) : null}
 				</DialogContent>
 			</Dialog>

@@ -7,8 +7,12 @@ import {
 	username,
 } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
+import { deviceFlowRateLimitPlugin } from "../lib/device-flow-rate-limit.ts";
 import { expoWithoutSessionHandoff } from "../lib/expo-session-handoff.ts";
-import { LOGIN_APPROVAL_CLIENTS } from "../lib/login-approval-contract.ts";
+import {
+	LOGIN_APPROVAL_CLIENTS,
+	RYU_CHAT_CLIENT_ID,
+} from "../lib/login-approval-contract.ts";
 import { loginApprovalSessionPlugin } from "../lib/login-approval-session-plugin.ts";
 import { ryuClientSessionPlugin } from "../lib/ryu-client-session.ts";
 import {
@@ -25,10 +29,16 @@ export const deviceSessionPlugins = [
 	deviceAuthorization({
 		verificationUri: `${process.env.FRONTEND_URL || "http://localhost:3001"}/device`,
 		validateClient: (clientId) =>
-			[...Object.values(LOGIN_APPROVAL_CLIENTS), "ryu-cli", "ryu-mcp"].includes(
-				clientId
-			),
+			[
+				...Object.values(LOGIN_APPROVAL_CLIENTS),
+				RYU_CHAT_CLIENT_ID,
+				"ryu-cli",
+				"ryu-mcp",
+			].includes(clientId),
 	}),
+	// The approving browser's lookups and decisions, limited per account when
+	// signed in and per IP when not (lib/device-flow-limits.ts).
+	deviceFlowRateLimitPlugin(),
 	loginApprovalSessionPlugin(),
 	// Stamp the device-flow client id (ryu-desktop, ryu-cli, ...) on the
 	// session `/device/token` issues, so routes can tell a Ryu client's

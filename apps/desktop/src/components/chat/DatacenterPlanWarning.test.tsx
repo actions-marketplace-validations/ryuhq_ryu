@@ -23,7 +23,7 @@ mock.module("@/lib/tauri-bridge.ts", () => ({
 	},
 }));
 const { createRoot } = await import("react-dom/client");
-const { FRONTEND_URL } = await import("@/lib/auth-client.ts");
+const { DOCS_URL } = await import("@/lib/app-urls.ts");
 const { useNodeStore } = await import("@/src/store/useNodeStore.ts");
 const { DatacenterPlanWarning, useNodeManaged, WHERE_AGENTS_RUN_DOCS_PATH } =
 	await import("./DatacenterPlanWarning.tsx");
@@ -85,7 +85,7 @@ test("Learn more opens the public where-agents-run page", async () => {
 	await act(async () => {
 		button?.click();
 	});
-	expect(opened).toEqual([`${FRONTEND_URL}${WHERE_AGENTS_RUN_DOCS_PATH}`]);
+	expect(opened).toEqual([`${DOCS_URL}${WHERE_AGENTS_RUN_DOCS_PATH}`]);
 	expect(WHERE_AGENTS_RUN_DOCS_PATH).toBe(
 		"/docs/surfaces/desktop/user-guide/where-agents-run"
 	);

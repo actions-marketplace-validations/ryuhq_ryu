@@ -222,7 +222,7 @@ export function DownloadSendDrawer({
 						machine.
 					</DrawerDescription>
 				</DrawerHeader>
-				<div className="grid gap-4 px-4">
+				<div className="grid grid-cols-1 gap-4 px-4">
 					{canShare ? (
 						<Button
 							className="w-full"

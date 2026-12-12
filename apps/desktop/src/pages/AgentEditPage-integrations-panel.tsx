@@ -9,7 +9,7 @@ import {
 } from "@ryu/blocks/desktop/agent-integration-snippets.ts";
 import { type LiteralMessage, useLiteralMessages } from "@ryu/i18n/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { WEB_URL } from "@/lib/app-urls.ts";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import { toastActionError } from "@/src/lib/action-error.ts";
 import type { ApiTarget } from "@/src/lib/api/client.ts";
@@ -134,11 +134,11 @@ function normalizeBase(url: string): string {
 }
 
 function openIntegrationDocs(tl: LiteralMessage): void {
-	void openExternal(
-		`${WEB_URL.replace(TRAILING_SLASH_RE, "")}${INTEGRATION_DOCS_PATH}`
-	).catch((error: unknown) => {
-		toastActionError(tl("Couldn't open this page"), error, tl);
-	});
+	void openExternal(`${DOCS_URL}${INTEGRATION_DOCS_PATH}`).catch(
+		(error: unknown) => {
+			toastActionError(tl("Couldn't open this page"), error, tl);
+		}
+	);
 }
 
 export function IntegrationsPanel({ target, agentId }: IntegrationsPanelProps) {

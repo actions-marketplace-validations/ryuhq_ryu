@@ -83,7 +83,7 @@ export function ChangelogFeed({
 					data-slot="release-timeline-end"
 				>
 					<a
-						className="group flex items-center justify-between gap-6 rounded-lg border border-border p-5 transition-colors hover:bg-muted md:max-w-2xl"
+						className="group flex items-center justify-between gap-6 rounded-lg bg-muted/50 p-5 transition-colors hover:bg-muted md:max-w-2xl"
 						data-slot="older-releases"
 						href={olderReleasesHref}
 						rel="noopener noreferrer"
@@ -91,10 +91,11 @@ export function ChangelogFeed({
 					>
 						<span className="flex flex-col gap-1">
 							<span className="font-heading font-medium text-foreground text-lg">
-								Older releases
+								Full release notes for every version
 							</span>
 							<span className="text-muted-foreground text-sm">
-								Every version&apos;s full notes are in the release notes.
+								This page keeps the highlights. The docs list every Ryu version
+								with its full notes.
 							</span>
 						</span>
 						<ArrowUpRight

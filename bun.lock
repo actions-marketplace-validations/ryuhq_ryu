@@ -34,7 +34,7 @@
     },
     "apps/cli": {
       "name": "cli",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "bin": {
         "ryu-cli": "./src/index.tsx",
       },
@@ -76,11 +76,11 @@
     },
     "apps/core": {
       "name": "core",
-      "version": "0.5.3",
+      "version": "0.5.4",
     },
     "apps/desktop": {
       "name": "desktop",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@ai-sdk/react": "catalog:",
         "@base-ui/react": "^1.3.0",
@@ -189,11 +189,11 @@
     },
     "apps/gateway": {
       "name": "gateway",
-      "version": "0.5.3",
+      "version": "0.5.4",
     },
     "apps/island": {
       "name": "island",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@ai-sdk/react": "catalog:",
         "@fontsource-variable/geist": "^5.2.8",
@@ -238,7 +238,7 @@
     },
     "apps/mcp": {
       "name": "@ryuhq/mcp",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "bin": {
         "ryu-mcp": "./dist/index.js",
       },
@@ -282,7 +282,7 @@
     },
     "packages/assistant-widget": {
       "name": "@ryu/assistant-widget",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@ai-sdk/react": "catalog:",
         "@hugeicons/core-free-icons": "^4.3.5",
@@ -407,7 +407,7 @@
     },
     "packages/browser-local-ai": {
       "name": "@ryu/browser-local-ai",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@huggingface/transformers": "^4.2.0",
         "zod": "catalog:",
@@ -420,7 +420,7 @@
     },
     "packages/client": {
       "name": "@ryuhq/client",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "bin": {
         "box-tunnel": "./dist/box-tunnel.js",
       },
@@ -455,11 +455,11 @@
     },
     "packages/config": {
       "name": "@ryu/config",
-      "version": "0.5.3",
+      "version": "0.5.4",
     },
     "packages/core-client": {
       "name": "@ryuhq/core-client",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@ryu/i18n": "workspace:*",
         "@ryuhq/protocol": "workspace:*",
@@ -487,7 +487,7 @@
     },
     "packages/github-action": {
       "name": "@ryuhq/github-action",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@actions/core": "^1.11.1",
         "@ryuhq/core-client": "workspace:*",
@@ -514,7 +514,7 @@
     },
     "packages/i18n": {
       "name": "@ryu/i18n",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "fflate": "^0.8.3",
         "zod": "catalog:",
@@ -558,7 +558,7 @@
     },
     "packages/portable-packages": {
       "name": "@ryu/portable-packages",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@ryu/i18n": "workspace:*",
         "@ryuhq/protocol": "workspace:*",
@@ -573,7 +573,7 @@
     },
     "packages/protocol": {
       "name": "@ryuhq/protocol",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "zod": "catalog:",
       },
@@ -716,6 +716,7 @@
         "@radix-ui/react-compose-refs": "^1.1.5",
         "@radix-ui/react-slot": "^1.3.3",
         "@radix-ui/react-toolbar": "^1.1.12",
+        "@ramka/react": "0.1.0",
         "@react-three/drei": "^10.0.0",
         "@react-three/fiber": "^9.0.0",
         "@react-three/rapier": "^2.1.0",
@@ -866,7 +867,7 @@
     },
     "adm-zip": "^0.6.1",
     "app-builder-lib": {
-      "tar": "8.0.5",
+      "tar": "8.1.3",
     },
     "body-parser": "2.4.0",
     "cheerio": {
@@ -1968,6 +1969,8 @@
     "@radix-ui/react-visually-hidden": ["@radix-ui/react-visually-hidden@1.2.3", "", { "dependencies": { "@radix-ui/react-primitive": "2.1.3" }, "peerDependencies": { "@types/react": "*", "@types/react-dom": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc", "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-pzJq12tEaaIhqjbzpCuv/OypJY/BPavOofm+dbab+MHLajy277+1lLm6JFcGgF5eskJ6mquGirhXY2GD/8u8Ug=="],
 
     "@radix-ui/rect": ["@radix-ui/rect@1.1.0", "", {}, "sha512-A9+lCBZoaMJlVKcRBz2YByCG+Cp2t6nAnMnNba+XiWxnj6r4JUFqfsgwocMBZU9LPtdxC6wB56ySYpc7LQIoJg=="],
+
+    "@ramka/react": ["@ramka/react@0.1.0", "", { "peerDependencies": { "react": ">=18", "react-dom": ">=18" } }, "sha512-m/zSsCGk6LLbZJ0ePi+1LvLEyQVDj7FhPmMdzSD34QfYVNPZ/LqnrUYzoWBZc2OHtbQGEJuYdg8RXjRibqYz9g=="],
 
     "@react-dnd/asap": ["@react-dnd/asap@5.0.2", "", {}, "sha512-WLyfoHvxhs0V9U+GTsGilGgf2QsPl6ZZ44fnv0/b8T3nQyvzxidxsg/ZltbWssbsRDlYW8UKSQMTGotuTotZ6A=="],
 
@@ -4595,7 +4598,7 @@
 
     "tapable": ["tapable@2.3.0", "", {}, "sha512-g9ljZiwki/LfxmQADO3dEY1CbpmXT5Hm2fJ+QaGKwSXUylMybePR7/67YW7jOrrvjEgL1Fmz5kzyAjWVWLlucg=="],
 
-    "tar": ["tar@8.0.5", "", {}, "sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w=="],
+    "tar": ["tar@8.1.3", "", {}, "sha512-fHIMw03Uyq1N9ZKZhNjz3lEgr/vvZ8FtkVMxkXVSNFnNGZiSeEelLsP3RkVEq8kZbyT7u8schJSKAuMZpyOIEg=="],
 
     "temp": ["temp@0.9.4", "", { "dependencies": { "mkdirp": "^0.5.1", "rimraf": "~2.6.2" } }, "sha512-yYrrsWnrXMcdsnu/7YMYAofM1ktpL5By7vZhf15CrXijWWrEYZks5AXBudalfSWJLlnen/QUJUB5aoB0kqZUGA=="],
 

@@ -15,6 +15,14 @@ export const LOGIN_APPROVAL_CLIENTS = {
 
 export type LoginApprovalSurface = keyof typeof LOGIN_APPROVAL_CLIENTS;
 
+/**
+ * The device-authorization client id of Ryu chat (chat.ryuhq.com, apps/bot).
+ * It signs in with the same RFC 8628 flow as the website but under its own
+ * id, so the approval page names it ("Ryu chat") instead of "Ryu Website".
+ * It is not a login approval client: it never redeems `/device/session`.
+ */
+export const RYU_CHAT_CLIENT_ID = "ryu-chat";
+
 export const LOGIN_APPROVAL_SURFACE_LABELS = {
 	desktop: "Ryu Desktop",
 	extension: "Ryu Browser Extension",

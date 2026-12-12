@@ -76,13 +76,13 @@ describe("ChangelogFeed", () => {
 		expect(html).not.toContain("<h1");
 	});
 
-	it("closes with an Older releases link to the docs release notes", () => {
+	it("closes with a full release notes link to the docs", () => {
 		expect(html).toMatch(
 			new RegExp(
 				`data-slot="older-releases" href="${DOCS}" rel="noopener noreferrer" target="_blank"`
 			)
 		);
-		expect(html).toContain("Older releases");
+		expect(html).toContain("Full release notes for every version");
 	});
 
 	it("offers search only once there are enough releases", () => {
@@ -110,7 +110,7 @@ describe("ChangelogFeed", () => {
 			<ChangelogFeed entries={[]} olderReleasesHref={DOCS} />
 		);
 		expect(empty).toContain("No releases yet.");
-		expect(empty).toContain("Older releases");
+		expect(empty).toContain("Full release notes for every version");
 	});
 });
 

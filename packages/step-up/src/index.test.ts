@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
 	createStepUpClient,
-	isStepUpBlocking,
 	isStepUpRequired,
 	type StepUpStatus,
 	stepUpPromptLine,
@@ -226,19 +225,13 @@ describe("step-up response boundaries", () => {
 });
 
 describe("billing step-up presentation", () => {
-	it("marks billing confirmation as blocking", () => {
-		expect(isStepUpBlocking("billing")).toBe(true);
-		expect(isStepUpBlocking("org.delete")).toBe(false);
-	});
-
-	it("names the authenticator code", () => {
+	it("names the emailed code in customer words", () => {
 		expect(
 			stepUpPromptLine({
 				action: "complete this billing action",
-				method: "totp",
+				method: "otp",
+				scope: "billing",
 			})
-		).toBe(
-			"Enter the code from your authenticator app to complete this billing action."
-		);
+		).toBe("Enter the code we emailed you to complete this billing action.");
 	});
 });

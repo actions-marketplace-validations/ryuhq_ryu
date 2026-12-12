@@ -1,5 +1,11 @@
 # Keep the Docker build context small and free of host artifacts / secrets.
 .git
+# Exception: the files that name the checked-out commit, so the web and docs
+# builds can report it at /version.json (packages/ui/src/lib/deploy-build-id.mjs)
+# without a git binary. Never .git/config: it can hold the clone's credentials.
+!.git/HEAD
+!.git/refs/heads
+!.git/packed-refs
 **/node_modules
 **/target
 **/.next

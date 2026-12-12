@@ -164,11 +164,12 @@ const FOOTER_PROFILE_ARIA_LABELS: Partial<Record<CompanyProfileId, string>> = {
 };
 
 /**
- * Community and official profiles. Discord goes through /discord, which mints
- * a per-visitor invite.
+ * Community and official profiles. /community is the public stats page, so
+ * its link carries the page's own title; joining is the Discord link beside
+ * it, which goes through /discord and mints a per-visitor invite.
  */
 export const FOOTER_COMMUNITY_LINKS: readonly FooterLink[] = [
-	{ href: "/community", label: "Community" },
+	{ href: "/community", label: "Community stats" },
 	{ ariaLabel: "Ryu on Discord", href: "/discord", label: "Discord" },
 	...COMPANY_PROFILES.flatMap((profile): FooterLink[] => {
 		const ariaLabel = FOOTER_PROFILE_ARIA_LABELS[profile.id];

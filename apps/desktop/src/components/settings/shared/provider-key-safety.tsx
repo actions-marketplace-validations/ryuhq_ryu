@@ -7,7 +7,7 @@ import {
 	AlertTitle,
 } from "@ryu/ui/components/alert.tsx";
 import { Checkbox } from "@ryu/ui/components/checkbox.tsx";
-import { FRONTEND_URL } from "@/lib/auth-client.ts";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import { toastActionError } from "@/src/lib/action-error.ts";
 
@@ -40,7 +40,7 @@ function DocsLink({ detail }: { detail: string }) {
 	return (
 		<button
 			className="underline underline-offset-4"
-			onClick={() => openLink(`${FRONTEND_URL}${PROVIDER_KEY_DOCS_PATH}`, tl)}
+			onClick={() => openLink(`${DOCS_URL}${PROVIDER_KEY_DOCS_PATH}`, tl)}
 			title={detail}
 			type="button"
 		>

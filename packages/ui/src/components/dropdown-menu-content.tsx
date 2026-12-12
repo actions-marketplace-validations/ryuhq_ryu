@@ -66,11 +66,11 @@ function DropdownMenuContent({
 					// dialog underneath does not warn about a missing one.
 					aria-describedby={undefined}
 					className={cn(
-						"!max-h-[90dvh] !w-full !max-w-none !overflow-hidden !rounded-b-none !p-3"
+						"!max-h-[50dvh] !w-full !max-w-none !overflow-hidden !rounded-b-none !p-3"
 					)}
 					data-drawer-mode="true"
 				>
-					<DrawerHeader className="sr-only">
+					<DrawerHeader className="!absolute sr-only">
 						<DrawerTitle className="text-start text-base">
 							{activeSubmenu?.title ?? drawerLabel ?? defaultDrawerLabel}
 						</DrawerTitle>
@@ -84,7 +84,7 @@ function DropdownMenuContent({
 						<MenuPrimitive.Popup
 							className={cn(
 								className,
-								"!max-h-[calc(90dvh-6rem)] !w-full !min-w-0 !max-w-none !overflow-y-auto !overflow-x-hidden !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !backdrop-blur-none text-popover-foreground outline-none **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[variant=destructive]:**:text-accent-foreground! **:data-[variant=destructive]:text-accent-foreground! **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[variant=destructive]:focus:bg-foreground/10!"
+								"!max-h-[calc(50dvh-3.5rem)] !w-full !min-w-0 !max-w-none !overflow-y-auto !overflow-x-hidden !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !backdrop-blur-none text-popover-foreground outline-none **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[variant=destructive]:**:text-accent-foreground! **:data-[variant=destructive]:text-accent-foreground! **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[variant=destructive]:focus:bg-foreground/10!"
 							)}
 							data-drawer-mode="true"
 							data-drawer-submenu={activeSubmenuId}

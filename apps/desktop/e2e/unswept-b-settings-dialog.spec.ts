@@ -161,8 +161,8 @@ test("the training-data Learn more opens the public commitment from the keyboard
 			)
 		)
 		.toEqual([
-			"http://localhost:3001/docs/surfaces/desktop/transparency#training-commitment",
-			"http://localhost:3001/docs/surfaces/desktop/transparency#training-commitment",
+			"https://docs.ryuhq.com/docs/surfaces/desktop/transparency#training-commitment",
+			"https://docs.ryuhq.com/docs/surfaces/desktop/transparency#training-commitment",
 		]);
 	expect(errors).toEqual([]);
 });

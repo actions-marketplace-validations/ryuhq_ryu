@@ -91,7 +91,7 @@ jobs:
 
       - name: macOS build deps
         if: runner.os == 'macOS'
-        run: brew install dbus pkg-config
+        run: command -v pkg-config >/dev/null || brew install pkgconf
 
       # The run's own read-only token, so the download is not rate limited.
       - name: Install protoc (prost-build)

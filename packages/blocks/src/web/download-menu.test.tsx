@@ -185,11 +185,11 @@ describe("DownloadMenu post-download guide", () => {
 					JSON.stringify([
 						{
 							assets: [SETUP_ASSET],
-							html_url: `${RELEASES_PAGE}/tag/v0.1.1`,
+							html_url: `${RELEASES_PAGE}/tag/chat-v0.1.1`,
 							id: 1,
-							name: "v0.1.1",
+							name: "chat-v0.1.1",
 							published_at: "2026-10-01T00:00:00Z",
-							tag_name: "v0.1.1",
+							tag_name: "chat-v0.1.1",
 						},
 					]),
 					{ status: 200 }

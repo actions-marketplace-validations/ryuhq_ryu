@@ -116,7 +116,7 @@ export function AppShowcaseGallery({
 						Workspaces for the work agents make.
 					</h1>
 					<p className="mt-6 max-w-2xl text-lg text-muted-foreground leading-relaxed">
-						Each Ryu app gives a kind of work a place to land — a site to
+						Each Ryu app gives a kind of work a place to land: a site to
 						publish, a board to watch, a timeline to finish, or a source of
 						context to keep close.
 					</p>

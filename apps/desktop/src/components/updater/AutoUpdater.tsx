@@ -204,7 +204,7 @@ async function prepareInBackground(
 			offerManualDownload(
 				verdict,
 				tl,
-				verdict.html_url ?? "https://ryuhq.com/downloads?ref=ryu-app"
+				verdict.html_url ?? "https://ryuhq.com/download?ref=ryu-app"
 			);
 		}
 	} catch (error) {

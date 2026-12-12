@@ -182,7 +182,7 @@ const server = Bun.serve({
 		if (
 			request.method === "GET" &&
 			url.pathname === "/api/step-up/status" &&
-			url.search === "?scope=billing"
+			url.search === "?scope=billing.payout"
 		) {
 			if (holdStepUp && account === "A") {
 				holdStepUp = false;
@@ -197,10 +197,10 @@ const server = Bun.serve({
 				);
 			}
 			return NativeResponse.json({
-				scope: "billing",
+				scope: "billing.payout",
 				action: "Move credits",
 				satisfied: true,
-				methods: ["totp"],
+				methods: ["totp", "backup"],
 				enrolmentRequired: false,
 				twoFactorEnabled: true,
 				windowMs: 300_000,
@@ -653,7 +653,7 @@ test("moves the selected grant and exact topup through actual step-up and transf
 	expect(
 		requests.some(
 			(r) =>
-				r.path === "/api/step-up/status?scope=billing" &&
+				r.path === "/api/step-up/status?scope=billing.payout" &&
 				r.token === bearer("A")
 		)
 	).toBe(true);
@@ -783,7 +783,9 @@ test("duplicate clicks during held step-up admit one action and move topup once"
 	const before = await readActualWallet("A-personal");
 	expect(before.source?.topupMicroUsd).toBe(5_000_000);
 	expect(
-		requests.filter((r) => r.path === "/api/step-up/status?scope=billing")
+		requests.filter(
+			(r) => r.path === "/api/step-up/status?scope=billing.payout"
+		)
 	).toHaveLength(1);
 	expect(requests.filter((r) => r.method === "POST")).toEqual([]);
 	await act(async () => releaseStepUp?.());
@@ -825,7 +827,9 @@ for (const code of [403, 503]) {
 		);
 		expect(requests.filter((r) => r.method === "POST")).toEqual([]);
 		expect(
-			requests.filter((r) => r.path === "/api/step-up/status?scope=billing")
+			requests.filter(
+				(r) => r.path === "/api/step-up/status?scope=billing.payout"
+			)
 		).toHaveLength(1);
 		expect(
 			container.querySelector<HTMLInputElement>("#grant-A-grant")?.checked
@@ -856,7 +860,9 @@ for (const code of [403, 503]) {
 			},
 		});
 		expect(
-			requests.filter((r) => r.path === "/api/step-up/status?scope=billing")
+			requests.filter(
+				(r) => r.path === "/api/step-up/status?scope=billing.payout"
+			)
 		).toHaveLength(2);
 		const source = await readActualWallet("A-personal");
 		const destination = await readActualWallet("A-team");

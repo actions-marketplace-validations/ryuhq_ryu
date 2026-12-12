@@ -10,8 +10,8 @@ import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLiteralMessages } from "@ryu/i18n/react";
 import { Button } from "@ryu/ui/components/button.tsx";
-import { cn } from "@ryu/ui/lib/utils";
-import { FRONTEND_URL } from "@/lib/auth-client.ts";
+import { cn } from "@ryu/ui/lib/utils.ts";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import { toastActionError } from "@/src/lib/action-error.ts";
 import { useNodeStore } from "@/src/store/useNodeStore.ts";
@@ -35,7 +35,7 @@ export function DatacenterPlanWarning({ className }: { className?: string }) {
 	const tl = useLiteralMessages();
 	const openDocs = () => {
 		void Promise.resolve(
-			openExternal(`${FRONTEND_URL}${WHERE_AGENTS_RUN_DOCS_PATH}`)
+			openExternal(`${DOCS_URL}${WHERE_AGENTS_RUN_DOCS_PATH}`)
 		).catch((error: unknown) => {
 			toastActionError(tl("Couldn't open the help page"), error, tl);
 		});

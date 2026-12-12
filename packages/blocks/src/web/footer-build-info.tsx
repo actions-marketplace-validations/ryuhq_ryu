@@ -6,9 +6,11 @@ import { Fragment, type ReactNode, useEffect, useState } from "react";
 // module re-exports these constants but would pull the whole download page
 // (hero, sections, motion) into every page's footer bundle.
 import {
-	GITHUB_RELEASES_REPO,
+	CHAT_RELEASE_TAG_PREFIX,
+	chatReleases,
 	GITHUB_REPO,
-	LATEST_RELEASE_API,
+	loadReleases,
+	RELEASES_PAGE,
 } from "./download-assets.ts";
 import { GitHubStars } from "./github-stars.tsx";
 import { GITHUB_SVGL, SvglIcon } from "./svgl-icon.tsx";
@@ -24,14 +26,11 @@ function shortSha(sha: string) {
 const linkClass =
 	"transition-colors hover:text-foreground underline-offset-4 hover:underline";
 
-/**
- * The desktop release ships on the same version train as the site, so the site's
- * build version is the static fallback. The line then reads the same on every route,
- * whether or not the GitHub API answers.
- */
-const RELEASE_FALLBACK = siteVersion
-	? `v${siteVersion.replace(/^v/, "")}`
-	: null;
+interface FooterRelease {
+	href: string;
+	/** "v0.1.0" for the `chat-v0.1.0` tag. */
+	version: string;
+}
 
 export default function FooterBuildInfo({
 	githubStargazersCount,
@@ -39,8 +38,10 @@ export default function FooterBuildInfo({
 	githubStargazersCount?: number | null;
 }) {
 	const tl = useLiteralMessages();
-	const [latestRelease, setLatestRelease] = useState<string | null>(
-		RELEASE_FALLBACK
+	// The newest chat app release, the one the download buttons hand out. It
+	// stays hidden until the shared release list answers.
+	const [latestRelease, setLatestRelease] = useState<FooterRelease | null>(
+		null
 	);
 
 	// The footer is below the fold and already shows the build version, so the
@@ -49,11 +50,14 @@ export default function FooterBuildInfo({
 	useEffect(() => {
 		let cancelled = false;
 		const cancelIdle = whenBrowserIdle(() => {
-			fetch(LATEST_RELEASE_API)
-				.then((res) => (res.ok ? res.json() : null))
-				.then((data: { tag_name?: string } | null) => {
-					if (!cancelled && data?.tag_name) {
-						setLatestRelease(data.tag_name);
+			loadReleases()
+				.then((releases) => {
+					const newest = chatReleases(releases)[0];
+					if (!cancelled && newest) {
+						setLatestRelease({
+							href: newest.html_url || RELEASES_PAGE,
+							version: newest.tag_name.replace(CHAT_RELEASE_TAG_PREFIX, "v"),
+						});
 					}
 				})
 				.catch(() => {
@@ -70,9 +74,6 @@ export default function FooterBuildInfo({
 	const commitUrl = gitCommit
 		? `${GITHUB_REPO}/commit/${gitCommit}`
 		: GITHUB_REPO;
-	const releaseUrl = latestRelease
-		? `https://github.com/${GITHUB_RELEASES_REPO}/releases/tag/${latestRelease}`
-		: `${GITHUB_REPO}/releases`;
 
 	const parts: { className?: string; key: string; node: ReactNode }[] = [];
 	if (latestRelease) {
@@ -81,11 +82,13 @@ export default function FooterBuildInfo({
 			node: (
 				<a
 					className={linkClass}
-					href={releaseUrl}
+					href={latestRelease.href}
 					rel="noopener noreferrer"
 					target="_blank"
 				>
-					{tl("Release {latestRelease}", { latestRelease })}
+					{tl("Release {latestRelease}", {
+						latestRelease: latestRelease.version,
+					})}
 				</a>
 			),
 		});

@@ -1,6 +1,6 @@
 import { useLiteralMessages } from "@ryu/i18n/react";
 import { Button } from "@ryu/ui/components/button.tsx";
-import { FRONTEND_URL } from "@/lib/auth-client.ts";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import { toastActionError } from "@/src/lib/action-error.ts";
 import { PRIVACY_DOCS_PATH } from "./privacy-disclosure-state.ts";
@@ -11,7 +11,7 @@ import {
 } from "./shared/settings-items.tsx";
 
 /** The public page that carries the full commitment, its source and legal links. */
-export const TRAINING_COMMITMENT_URL = `${FRONTEND_URL}${PRIVACY_DOCS_PATH}#training-commitment`;
+export const TRAINING_COMMITMENT_URL = `${DOCS_URL}${PRIVACY_DOCS_PATH}#training-commitment`;
 
 /**
  * The training commitment as one flush row: the promise, one supporting line,

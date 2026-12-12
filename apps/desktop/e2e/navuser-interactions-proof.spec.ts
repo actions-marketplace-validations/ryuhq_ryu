@@ -131,7 +131,7 @@ test("standard account, More, Get Ryu apps, and Help actions open their exact we
 	}
 
 	const helpLinks = [
-		["Documentation", `${FRONTEND}/docs`],
+		["Documentation", "https://docs.ryuhq.com/docs"],
 		["Get support", "mailto:support@ryuhq.com"],
 		[
 			"Desktop navigation fixture",

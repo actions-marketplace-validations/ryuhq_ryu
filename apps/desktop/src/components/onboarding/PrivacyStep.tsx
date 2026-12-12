@@ -30,7 +30,7 @@ import { Button } from "@ryu/ui/components/button.tsx";
 import { toast } from "@ryu/ui/components/sileo.tsx";
 import { Switch } from "@ryu/ui/components/switch.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FRONTEND_URL } from "@/lib/auth-client.ts";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import {
 	acknowledgePrivacyDisclosure,
@@ -357,7 +357,7 @@ export function PrivacyStep({ busy = false, onContinue }: PrivacyStepProps) {
 	// Open the published privacy/data page in the browser so the reference is a
 	// real, followable link rather than a dead file path.
 	const openDocs = useCallback(() => {
-		Promise.resolve(openExternal(`${FRONTEND_URL}${PRIVACY_DOCS_PATH}`)).catch(
+		Promise.resolve(openExternal(`${DOCS_URL}${PRIVACY_DOCS_PATH}`)).catch(
 			() => undefined
 		);
 	}, []);

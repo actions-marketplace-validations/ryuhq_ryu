@@ -59,6 +59,13 @@ function DrawerOverlay({
  * The card is the `::before`, 8px inside the box. The box sits on the screen
  * edge on phones (8px gap) and 4px in from md up (12px gap), and lifts by the
  * home-indicator safe area on every side that reaches the bottom.
+ *
+ * On phones a bottom drawer stops at half the screen (50dvh); from md up, and
+ * for a top drawer, the cap stays 80vh. Left and right drawers keep their full
+ * height. Everything after the handle sits in one body that scrolls on its own
+ * (`overscroll-behavior: contain`, so the page behind stays put); the header
+ * and footer are sticky inside it, so the title and the action buttons stay in
+ * view while the rest scrolls, even when a caller wraps them in a form.
  */
 function DrawerContent({
 	className,
@@ -71,7 +78,7 @@ function DrawerContent({
 			<DrawerOverlay />
 			<DrawerPrimitive.Content
 				className={cn(
-					"group/drawer-content fixed z-50 flex h-auto flex-col bg-transparent p-4 text-sm before:absolute before:inset-2 before:-z-10 before:rounded-2xl before:border before:border-border before:bg-popover before:shadow-(--shadow-popover) data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=left]:top-0 data-[vaul-drawer-direction=right]:top-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=bottom]:bottom-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=left]:bottom-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=right]:bottom-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=bottom]:max-h-[80vh] data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=right]:sm:max-w-sm md:data-[vaul-drawer-direction=bottom]:inset-x-1 md:data-[vaul-drawer-direction=top]:inset-x-1 md:data-[vaul-drawer-direction=left]:top-1 md:data-[vaul-drawer-direction=right]:top-1 md:data-[vaul-drawer-direction=top]:top-1 md:data-[vaul-drawer-direction=right]:right-1 md:data-[vaul-drawer-direction=bottom]:bottom-[calc(0.25rem+env(safe-area-inset-bottom))] md:data-[vaul-drawer-direction=left]:bottom-[calc(0.25rem+env(safe-area-inset-bottom))] md:data-[vaul-drawer-direction=right]:bottom-[calc(0.25rem+env(safe-area-inset-bottom))] md:data-[vaul-drawer-direction=left]:left-1",
+					"group/drawer-content fixed z-50 flex h-auto flex-col bg-transparent p-4 text-sm before:absolute before:inset-2 before:-z-10 before:rounded-2xl before:border before:border-border before:bg-popover before:shadow-(--shadow-popover) data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=left]:top-0 data-[vaul-drawer-direction=right]:top-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=bottom]:bottom-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=left]:bottom-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=right]:bottom-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=bottom]:max-h-[50dvh] data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=right]:sm:max-w-sm md:data-[vaul-drawer-direction=bottom]:max-h-[80vh] md:data-[vaul-drawer-direction=bottom]:inset-x-1 md:data-[vaul-drawer-direction=top]:inset-x-1 md:data-[vaul-drawer-direction=left]:top-1 md:data-[vaul-drawer-direction=right]:top-1 md:data-[vaul-drawer-direction=top]:top-1 md:data-[vaul-drawer-direction=right]:right-1 md:data-[vaul-drawer-direction=bottom]:bottom-[calc(0.25rem+env(safe-area-inset-bottom))] md:data-[vaul-drawer-direction=left]:bottom-[calc(0.25rem+env(safe-area-inset-bottom))] md:data-[vaul-drawer-direction=right]:bottom-[calc(0.25rem+env(safe-area-inset-bottom))] md:data-[vaul-drawer-direction=left]:left-1",
 					className
 				)}
 				data-slot="drawer-content"
@@ -79,7 +86,15 @@ function DrawerContent({
 				dir={direction}
 			>
 				<div className="mx-auto mt-4 hidden h-1.5 w-[100px] shrink-0 rounded-full bg-foreground/15 group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
-				{children}
+				<div
+					className="flex min-h-0 flex-auto flex-col overflow-x-hidden overflow-y-auto overscroll-contain [gap:inherit]"
+					// The site's smooth scroll would otherwise take the wheel and
+					// touch scroll away from the drawer body.
+					data-lenis-prevent=""
+					data-slot="drawer-body"
+				>
+					{children}
+				</div>
 			</DrawerPrimitive.Content>
 		</DrawerPortal>
 	);
@@ -89,7 +104,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			className={cn(
-				"flex flex-col gap-0.5 p-4 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-center group-data-[vaul-drawer-direction=top]/drawer-content:text-center md:gap-1.5 md:text-start",
+				"sticky top-0 z-10 flex flex-col gap-0.5 bg-popover p-4 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-center group-data-[vaul-drawer-direction=top]/drawer-content:text-center md:gap-1.5 md:text-start",
 				className
 			)}
 			data-slot="drawer-header"
@@ -101,7 +116,10 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
 function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
-			className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+			className={cn(
+				"sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-popover p-4",
+				className
+			)}
 			data-slot="drawer-footer"
 			{...props}
 		/>

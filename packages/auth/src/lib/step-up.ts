@@ -62,8 +62,19 @@ export const STEP_UP_SCOPES = [
 	 * infrastructure (including deleting a Box and its disk).
 	 */
 	"node.destroy",
-	/** Card-funded billing: top-ups, plan changes, subscriptions, and purchases. */
+	/**
+	 * Money IN, card-funded billing: top-ups, plan changes, subscriptions, and
+	 * purchases. Money leaving Ryu is `billing.payout`, never this scope.
+	 */
 	"billing",
+	/**
+	 * Money OUT of Ryu: payout destination and Connect onboarding (affiliate and
+	 * marketplace seller), payout requests, and credit transfers between
+	 * organizations. Accepts only the authenticator app or its backup codes and
+	 * needs 2FA enrolled, so a stolen session plus mailbox access cannot move
+	 * money out (CEO call, 12 Dec 2026).
+	 */
+	"billing.payout",
 	/** Any Ryu-staff (platform-admin) mutation, in /admin and its routers. */
 	"platform.admin",
 	/**
@@ -122,6 +133,7 @@ const WINDOW_MS = {
 	"org.credentials": 10 * MINUTE_MS,
 	"node.destroy": 5 * MINUTE_MS,
 	billing: 5 * MINUTE_MS,
+	"billing.payout": 5 * MINUTE_MS,
 	"platform.admin": 30 * MINUTE_MS,
 	"account.merge": 5 * MINUTE_MS,
 	"account.security": 5 * MINUTE_MS,
@@ -153,9 +165,8 @@ export function stepUpWindowMs(scope: StepUpScope): number {
  * holds, so mailbox possession must not satisfy them on an enrolled account.
  * WITHOUT 2FA enrolled the only thing we can ask for is the emailed code —
  * weaker than a real second factor (it falls to whoever holds the mailbox), but
- * still useful for non-financial account actions. Card-funded actions are a
- * deliberate exception: they require an enrolled authenticator and never fall
- * back to mailbox possession.
+ * still useful for account actions. Billing and payouts are handled per scope
+ * below.
  */
 export function stepUpMethods(user: {
 	twoFactorEnabled?: boolean | null;
@@ -164,9 +175,19 @@ export function stepUpMethods(user: {
 }
 
 /**
- * The factors a particular action may accept. Billing deliberately accepts
- * only the live authenticator code when 2FA is enabled: an emailed fallback
- * would weaken a card-funded action back to mailbox possession.
+ * The factors a particular action may accept.
+ *
+ * Billing (plans, upgrades, top-ups, licenses: money IN) must be completable by
+ * a normal customer, so an account WITHOUT 2FA confirms it with the emailed
+ * code. An account WITH an authenticator confirms it with the authenticator
+ * only, never the emailed code. The card itself is entered on the payment
+ * provider's checkout, never here, so this proof only guards starting a
+ * checkout or changing a plan from a stolen session (CEO call, 12 Dec 2026).
+ *
+ * `billing.payout` (money OUT: payout details, payouts, credit transfers) takes
+ * only the authenticator app or its backup codes, and nothing at all without
+ * enrolled 2FA (`stepUpRequiresEnrolled2fa`), so mailbox access alone can never
+ * send money elsewhere.
  */
 export function stepUpMethodsForScope(
 	user: {
@@ -176,7 +197,11 @@ export function stepUpMethodsForScope(
 	scope: StepUpScope
 ): StepUpMethod[] {
 	if (scope === "billing") {
-		return user.twoFactorEnabled ? ["totp"] : [];
+		return user.twoFactorEnabled ? ["totp"] : ["otp"];
+	}
+	if (scope === "billing.payout") {
+		// Money leaving Ryu: only a real second factor, never the emailed code.
+		return user.twoFactorEnabled ? ["totp", "backup"] : [];
 	}
 	if (scope === "session.confirm") {
 		// The point is to prove a factor the mailbox does not hold, so only the
@@ -184,9 +209,9 @@ export function stepUpMethodsForScope(
 		return user.twoFactorEnabled ? ["totp", "backup"] : [];
 	}
 	if (scope === "platform.admin") {
-		// Staff powers reach every account and the fleet's provider keys. Like
-		// billing they need a real second factor; the emailed code would let
-		// mailbox possession alone approve them.
+		// Staff powers reach every account and the fleet's provider keys, so they
+		// need a real second factor; the emailed code would let mailbox
+		// possession alone approve them.
 		return user.twoFactorEnabled ? ["totp", "backup"] : [];
 	}
 	if (scope === "account.security") {
@@ -202,11 +227,7 @@ export function stepUpMethodsForScope(
 	return stepUpMethods(user);
 }
 
-/**
- * Billing step-up is mandatory. A card-funded mutation must never be authorized
- * by a session cookie plus mailbox possession alone, so an account without an
- * enrolled authenticator is refused before a challenge can be issued.
- */
+/** Every scope asks for a proof; which proofs count is `stepUpMethodsForScope`. */
 export function stepUpAppliesToUser(
 	_scope: StepUpScope,
 	_user: { twoFactorEnabled?: boolean | null }
@@ -228,6 +249,8 @@ const SCOPE_LABELS = {
 	"org.security": "change organization security policy",
 	"node.destroy": "remove or transfer a cloud node, or delete a Box",
 	billing: "complete this billing action",
+	"billing.payout":
+		"change payout details, request a payout or transfer credits",
 	"platform.admin": "use Ryu staff powers",
 	"account.merge": "merge another account into this one",
 	"account.security": "change your account security settings",
@@ -523,18 +546,21 @@ export async function verifyStepUpMagicLink(input: {
  * Whether `scope` demands a REAL enrolled second factor rather than accepting
  * the emailed fallback.
  *
- * Platform-admin and billing do. A Ryu-staff session can reach every tenant's
- * data, and a billing session can move real money, so "whoever controls the
- * mailbox" is not an acceptable answer to "who is holding this session" — the
- * actor must enrol 2FA or they do not act. `session.confirm` does too: it
- * exists to prove a factor the mailbox does not hold. Other tenant-side scopes retain the
- * emailed fallback so those controls apply to everyone from day one.
+ * Staff scopes do. A Ryu-staff session can reach every tenant's data, so
+ * "whoever controls the mailbox" is not an acceptable answer to "who is holding
+ * this session": staff must enrol 2FA or they do not act. `session.confirm`
+ * does too: it exists to prove a factor the mailbox does not hold. So does
+ * `billing.payout`: money leaving Ryu (payout details, payouts, credit
+ * transfers) must not be reachable with a stolen session plus the mailbox, so
+ * the account has to set up an authenticator first. Other customer scopes,
+ * `billing` included, keep the emailed fallback for accounts without 2FA so
+ * every customer can complete them.
  */
 export function stepUpRequiresEnrolled2fa(scope: StepUpScope): boolean {
 	return (
 		scope === "platform.admin" ||
-		scope === "billing" ||
-		scope === "session.confirm"
+		scope === "session.confirm" ||
+		scope === "billing.payout"
 	);
 }
 

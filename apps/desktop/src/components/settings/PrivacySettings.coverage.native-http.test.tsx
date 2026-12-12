@@ -56,7 +56,7 @@ const { useNodeStore } = await import("@/src/store/useNodeStore.ts");
 const { isAnalyticsEnabled, ANALYTICS_EVENT_NAMES, getInstallId } =
 	await import("@/src/lib/analytics.ts");
 const { isCrashReportingEnabled } = await import("@/src/lib/crash.ts");
-const { FRONTEND_URL } = await import("@/lib/auth-client.ts");
+const { DOCS_URL } = await import("@/lib/app-urls.ts");
 const { requestSettingReveal, clearSettingReveal } = await import(
 	"@/src/lib/settings-focus.ts"
 );
@@ -796,7 +796,7 @@ test("first-run disclosure Got it persists across a remount and the privacy page
 	expect(ipc).toEqual([
 		{
 			command: "open_external",
-			args: { url: `${FRONTEND_URL}/docs/surfaces/desktop/transparency` },
+			args: { url: `${DOCS_URL}/docs/surfaces/desktop/transparency` },
 		},
 	]);
 	await click(button("Got it"));

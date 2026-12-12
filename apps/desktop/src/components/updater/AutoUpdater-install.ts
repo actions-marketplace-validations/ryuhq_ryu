@@ -101,7 +101,7 @@ export async function prepareAndPrompt(
 		offerManualDownload(
 			verdict,
 			tl,
-			verdict.html_url ?? "https://ryuhq.com/downloads?ref=ryu-app"
+			verdict.html_url ?? "https://ryuhq.com/download?ref=ryu-app"
 		);
 	}
 }
@@ -261,7 +261,7 @@ export async function installUpdate(
 	}
 
 	const downloadsUrl =
-		verdict.html_url ?? "https://ryuhq.com/downloads?ref=ryu-app";
+		verdict.html_url ?? "https://ryuhq.com/download?ref=ryu-app";
 	let progressId: ReturnType<typeof sileo.info> | undefined;
 	try {
 		// An unreadable prepared artifact counts as none: the install below

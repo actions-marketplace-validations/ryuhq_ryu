@@ -1,6 +1,6 @@
 [package]
 name = "ryu-diarization"
-version = "0.5.3"
+version = "0.5.4"
 edition = "2021"
 license = "Apache-2.0"
 description = "Speaker diarization modality primitive for Ryu: a typed, model-neutral client and turn contract for local diarization engines."

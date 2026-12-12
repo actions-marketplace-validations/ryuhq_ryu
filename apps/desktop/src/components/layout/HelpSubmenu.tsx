@@ -23,6 +23,7 @@ import {
 } from "@ryu/ui/components/dropdown-menu.tsx";
 import { SkeletonRows } from "@ryu/ui/components/skeleton.tsx";
 import { useQuery } from "@tanstack/react-query";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { FRONTEND_URL } from "@/lib/auth-client.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import { useRecentUpdates } from "@/src/hooks/useRecentUpdates.ts";
@@ -71,7 +72,7 @@ export function HelpSubmenu() {
 	};
 
 	const openDocs = () => {
-		openExternal(`${frontendBase}/docs`).catch(toastOpenError);
+		openExternal(`${DOCS_URL}/docs`).catch(toastOpenError);
 	};
 
 	const openSupport = () => {

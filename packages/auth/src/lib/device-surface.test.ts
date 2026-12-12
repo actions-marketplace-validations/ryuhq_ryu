@@ -22,6 +22,7 @@ describe("classifyDeviceSurface", () => {
 		);
 		expect(classifyDeviceSurface({ clientId: "ryu-mobile" })).toBe("mobile");
 		expect(classifyDeviceSurface({ clientId: "ryu-web" })).toBe("web");
+		expect(classifyDeviceSurface({ clientId: "ryu-chat" })).toBe("web");
 	});
 
 	test("ryu-desktop honours a declared desktop, web, or self-hosted surface", () => {

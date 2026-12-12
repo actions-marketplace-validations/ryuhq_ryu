@@ -265,10 +265,32 @@ names are behind a disabled `#ifdef`.
 
 ### Rust build dependencies
 
-The `build` jobs install `pkg-config` and `libssl-dev` for `openssl-sys`, and
-`libdbus-1-dev` (Linux) or `dbus` (macOS) for `libdbus-sys`. They install no
-system Opus library: `opus` 0.4 builds its bundled libopus from source through
-`opusic-sys` (CMake 3.16 or newer) and links it statically, so `ryu-core` needs
-no libopus to build or to run. `CMAKE_POLICY_VERSION_MINIMUM=3.5` stays as a
+On Linux the `build` jobs install `pkg-config` and `libssl-dev` for
+`openssl-sys`, and `libdbus-1-dev` for `libdbus-sys` (the Linux keyring). macOS
+needs only `pkg-config`, which the runner images already ship; the step installs
+`pkgconf` only when it is missing. dbus is not installed on macOS: on
+`macos-15-intel` that formula pulled in python@3.15, built it from source, and
+then failed at `brew link` against the image's own python links (v0.5.3, 11 Dec
+2026).
+
+No job installs a system Opus library: `opus` 0.4 builds its bundled libopus
+from source through `opusic-sys` (CMake 3.16 or newer) and links it statically,
+so `ryu-core` needs no libopus to build or to run. `CMAKE_POLICY_VERSION_MINIMUM=3.5` stays as a
 guard for other vendored CMake projects, because CMake 4 refuses projects that
 declare a minimum below 3.5.
+
+### Attestation retry
+
+Sigstore's Rekor log sometimes answers 500 "error creating tlog entry" (five
+legs of the v0.5.2 run). In `release.yml` every "Attest build provenance" step
+runs with `continue-on-error`; when it fails, the job waits 60 seconds and runs
+the same pinned action once more. A second failure fails the job, so no release
+is promoted with an unattested asset.
+
+### Island update feed
+
+`electron-builder` writes `latest.yml`, `latest-mac.yml` and `latest-linux.yml`
+plus `*.blockmap` next to the installers. `collect-island-installers.sh` keeps
+them, so they are uploaded with the installers. electron-updater in the Island
+reads them from the release (`publish` in `apps/island/electron-builder.yml`);
+without them the Island cannot see an update. `builder-debug.yml` is not kept.

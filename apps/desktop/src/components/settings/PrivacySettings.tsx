@@ -21,7 +21,7 @@ import {
 import { SettingsSubpages } from "@ryu/blocks/desktop/settings-nav.tsx";
 import { Button } from "@ryu/ui/components/button.tsx";
 import { useCallback, useState } from "react";
-import { FRONTEND_URL } from "@/lib/auth-client.ts";
+import { DOCS_URL } from "@/lib/app-urls.ts";
 import { openExternal } from "@/lib/tauri-bridge.ts";
 import { usePendingSubpage } from "@/src/hooks/useSettingSubpage.ts";
 import { CustomAppSecuritySettings } from "./CustomAppSecuritySettings.tsx";
@@ -67,7 +67,7 @@ export function PrivacySettings() {
 	// Open the published privacy/data page in the browser so the reference is a
 	// real, followable link rather than a dead file path.
 	const openDocs = useCallback(() => {
-		Promise.resolve(openExternal(`${FRONTEND_URL}${DOCS_PATH}`)).catch(
+		Promise.resolve(openExternal(`${DOCS_URL}${DOCS_PATH}`)).catch(
 			() => undefined
 		);
 	}, []);

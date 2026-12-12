@@ -8,3 +8,6 @@ export const FRONTEND_URL =
 
 /** In-app links to the web dashboard (gateway, connections, onboarding): the same origin. */
 export const WEB_URL = FRONTEND_URL;
+
+/** Documentation site. The guides live on their own host, not under FRONTEND_URL. */
+export const DOCS_URL = "https://docs.ryuhq.com";

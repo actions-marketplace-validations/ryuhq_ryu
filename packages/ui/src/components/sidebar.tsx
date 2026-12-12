@@ -247,7 +247,7 @@ function Sidebar({
 						} as CSSProperties
 					}
 				>
-					<SheetHeader className="sr-only">
+					<SheetHeader className="!absolute sr-only">
 						<SheetTitle>Sidebar</SheetTitle>
 						<SheetDescription>Displays the mobile sidebar.</SheetDescription>
 					</SheetHeader>

@@ -332,8 +332,8 @@ const DESKTOP_PROFILE: ProductProfile = {
 			state: "available",
 			note: "x64 as .deb, .rpm, or AppImage.",
 			source: {
-				path: DOWNLOAD_PAGE,
-				quote: "Linux (x64 .deb, .rpm, and AppImage)",
+				path: `${DOCS}/start-here/getting-started/index.mdx`,
+				quote: "(.deb, .rpm, or AppImage) for the desktop app",
 			},
 		},
 		{

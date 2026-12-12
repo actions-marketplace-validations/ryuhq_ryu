@@ -16519,6 +16519,20 @@
     ],
     "reason": "Agent, Skill and Tool are the same words in German"
   },
+  "{kindLabel} | Ryu Marketplace": {
+    "locales": [
+      "ar",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pl",
+      "pt-BR",
+      "ru"
+    ],
+    "reason": "Only a placeholder and the Ryu Marketplace product name, which stays in English"
+  },
   "{kindLabel} — Ryu Marketplace": {
     "locales": [
       "ar",

@@ -105,7 +105,8 @@ function opens(): number {
 	return bridge ? openExternalUrls(bridge.calls).length : 0;
 }
 
-const DETAILS = `${FRONTEND}/docs/surfaces/desktop/transparency#training-commitment`;
+const DETAILS =
+	"https://docs.ryuhq.com/docs/surfaces/desktop/transparency#training-commitment";
 
 test("Learn more asks the native shell to open the public commitment, once per click", async () => {
 	bridge = installNativeBridge();

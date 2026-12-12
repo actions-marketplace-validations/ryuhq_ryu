@@ -179,12 +179,11 @@ fn canonical_subject_blob(key_type: &str, blob: &[u8]) -> Result<Vec<u8>> {
             VaultError::Invalid(format!("unsupported public key type `{key_type}`")).into(),
         );
     }
+    // ssh-key 0.7 decodes RSA fields as unsigned magnitudes, rejects negative
+    // values and zero, and re-encodes them canonically. Keep the check here too.
     if let ssh_key::public::KeyData::Rsa(rsa) = key.key_data() {
-        for integer in [&rsa.e, &rsa.n] {
-            if !integer
-                .as_positive_bytes()
-                .is_some_and(|bytes| bytes.iter().any(|byte| *byte != 0))
-            {
+        for integer in [rsa.e(), rsa.n()] {
+            if integer.is_zero() {
                 return Err(VaultError::Invalid("RSA key fields must be positive".into()).into());
             }
         }

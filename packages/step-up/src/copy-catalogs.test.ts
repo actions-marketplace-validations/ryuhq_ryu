@@ -41,8 +41,8 @@ const SENTENCES = [
 ];
 
 describe("shipped catalogs carry every step-up sentence", () => {
-	it("covers the 66 sentences and 5 labels", () => {
-		expect(new Set(SENTENCES).size).toBe(71);
+	it("covers the 72 sentences and 5 labels", () => {
+		expect(new Set(SENTENCES).size).toBe(77);
 	});
 
 	for (const surface of CATALOGS) {

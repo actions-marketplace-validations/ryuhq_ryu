@@ -21,6 +21,8 @@ const SERVER_ACTION = {
 	"account.merge": "merge another account into this one",
 	"account.security": "change your account security settings",
 	billing: "complete this billing action",
+	"billing.payout":
+		"change payout details, request a payout or transfer credits",
 	"node.destroy": "remove or transfer a cloud node, or delete a Box",
 	"org.credentials": "change or reveal access keys and shared secrets",
 	"org.delete": "delete a workspace",

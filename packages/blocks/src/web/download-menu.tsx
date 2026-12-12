@@ -23,6 +23,7 @@ import {
 } from "react";
 import {
 	archLabel,
+	chatReleases,
 	type DownloadArch,
 	type DownloadOS,
 	detectDownloadArch,
@@ -33,7 +34,6 @@ import {
 	RELEASES_PAGE,
 	type Release,
 	resolveDownloadState,
-	stableReleases,
 } from "./download-assets.ts";
 import {
 	DownloadGuideHost,
@@ -164,7 +164,7 @@ export function DownloadMenu({
 		loadReleases()
 			.then((data) => {
 				if (active.current) {
-					setReleases(stableReleases(data).slice(0, 8));
+					setReleases(chatReleases(data).slice(0, 8));
 				}
 			})
 			.catch(() => {
@@ -213,7 +213,16 @@ export function DownloadMenu({
 	const state = resolveDownloadState(releases, os, resolvedArch);
 	const ready = arch !== null && state.kind === "ready";
 	const readyAsset = ready ? state.asset : null;
-	const href = readyAsset ? readyAsset.browser_download_url : RELEASES_PAGE;
+	// No chat build for this OS (Linux): send the visitor to the download page,
+	// which lists the Windows and Mac installers, rather than a release page.
+	const noBuildForOs = state.kind === "unavailable";
+	const downloadPageHref = `${siteOrigin ?? ""}/download`;
+	let href = RELEASES_PAGE;
+	if (readyAsset) {
+		href = readyAsset.browser_download_url;
+	} else if (noBuildForOs) {
+		href = downloadPageHref;
+	}
 	// A phone's tap is intercepted by the send-link drawer; the releases-page
 	// fallback opens a new tab. Only a click that hands over the installer
 	// itself opens the post-download guide.
@@ -230,7 +239,7 @@ export function DownloadMenu({
 		});
 	};
 	const primaryLabel = showPlatform
-		? arch
+		? arch && !noBuildForOs
 			? tl("Download for {osName} ({archLabel})", {
 					osName: osName(os),
 					archLabel: archLabel(os, arch),
@@ -238,16 +247,17 @@ export function DownloadMenu({
 			: "Download"
 		: label;
 	const iconSize = size === "lg" ? 18 : 16;
-	const buttonLabel = showOsLogo ? (
-		<DownloadOsLabel
-			arch={arch}
-			detected={osDetected}
-			iconSize={iconSize}
-			os={os}
-		/>
-	) : (
-		primaryLabel
-	);
+	const buttonLabel =
+		showOsLogo && !noBuildForOs ? (
+			<DownloadOsLabel
+				arch={arch}
+				detected={osDetected}
+				iconSize={iconSize}
+				os={os}
+			/>
+		) : (
+			primaryLabel
+		);
 	// Public pages draw outline buttons as borderless text, so a split control
 	// would leave the label and chevron floating apart. As a secondary CTA the
 	// outline variant is one plain "Download" link with no menu. Beam-wrapped
@@ -300,13 +310,13 @@ export function DownloadMenu({
 							download={readyAsset ? readyAsset.name : undefined}
 							href={href}
 							rel="noopener noreferrer"
-							{...(readyAsset ? {} : { target: "_blank" })}
+							{...(readyAsset || noBuildForOs ? {} : { target: "_blank" })}
 						/>
 					}
 					size={size}
 					variant={variant}
 				>
-					{showPlatform ? (
+					{showPlatform && !noBuildForOs ? (
 						<SvglIcon
 							className={
 								variant === "mono"

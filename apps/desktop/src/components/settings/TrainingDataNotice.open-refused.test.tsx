@@ -61,6 +61,6 @@ test("a refused Learn more open shows an error toast with the shell's reason", a
 			.filter((call) => call.command === "open_external")
 			.map((call) => (call.args as { url?: unknown }).url)
 	).toEqual([
-		`${FRONTEND}/docs/surfaces/desktop/transparency#training-commitment`,
+		"https://docs.ryuhq.com/docs/surfaces/desktop/transparency#training-commitment",
 	]);
 });
