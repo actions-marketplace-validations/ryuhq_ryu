@@ -109,6 +109,33 @@ describe("loadReleases source", () => {
 		expect(urls).toEqual([RELEASES_ROUTE, RELEASES_API]);
 	});
 
+	// A 204 is a success status, so the page logs no failed request, and its
+	// empty body is not a list, so the menus ask GitHub as for any non-answer.
+	it("falls back to GitHub when the route has no list yet (204)", async () => {
+		setPageProtocol("https:");
+		const urls = stubFetch((url) =>
+			url === RELEASES_ROUTE
+				? new Response(null, {
+						headers: { "X-Releases-Cache": "unavailable" },
+						status: 204,
+					})
+				: Response.json([row(4, "v4.0.0")])
+		);
+		expect((await loadReleases()).map((release) => release.id)).toEqual([4]);
+		expect(urls).toEqual([RELEASES_ROUTE, RELEASES_API]);
+	});
+
+	it("serves a stale route answer without asking GitHub", async () => {
+		setPageProtocol("https:");
+		const urls = stubFetch(() =>
+			Response.json([row(5, "v5.0.0")], {
+				headers: { "X-Releases-Cache": "stale" },
+			})
+		);
+		expect((await loadReleases()).map((release) => release.id)).toEqual([5]);
+		expect(urls).toEqual([RELEASES_ROUTE]);
+	});
+
 	it("asks GitHub directly off the web (no location, or a non-http app origin)", async () => {
 		setPageProtocol(null);
 		const urls = stubFetch(() => Response.json([]));

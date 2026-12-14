@@ -48,6 +48,9 @@ async fn issued_certificates_chain_to_the_root_and_respect_the_role() {
     assert_eq!(leaf.issuer(), ca.subject());
     leaf.verify_signature(Some(ca.public_key())).unwrap();
     assert_eq!(hex::encode(leaf.raw_serial()), issued.serial);
+    // Issued leaves are P-256: a 65-byte uncompressed point (P-384 is 97).
+    assert_eq!(key_type_of_pem(&issued.certificate), "ec");
+    assert_eq!(leaf.public_key().subject_public_key.data.len(), 65);
 
     assert!(store
         .pki_issue("web", "api.other.local", &[], &[], None, &actor())

@@ -92,7 +92,7 @@ export const DESKTOP_TO_DEVICES: Product[] = [
 			subtitle:
 				"Uses on-screen context to suggest your next step, with access you choose.",
 			primaryCta: EARLY_ACCESS,
-			secondaryCta: readTheDocs("/docs/surfaces/island"),
+			secondaryCta: BOOK_DEMO,
 			visual: <IslandVisual />,
 		},
 		splits: [
@@ -144,7 +144,7 @@ export const DESKTOP_TO_DEVICES: Product[] = [
 			title: "Ready to hear when Island ships?",
 			subtitle: "",
 			primaryCta: EARLY_ACCESS,
-			secondaryCta: readTheDocs("/docs/surfaces/island"),
+			secondaryCta: BOOK_DEMO,
 		},
 	},
 

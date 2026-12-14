@@ -59,6 +59,13 @@ export const MediaPipOverlay = lazy(
 export const DesktopNativeSync = lazy(
 	keepPendingWhileReloading(() => import("./DesktopNativeSync.tsx"))
 );
+/** The quiet app updater. Mounted at the root on every screen, signed in or
+ *  not (see `components/updater/app-update-host.ts`); it renders nothing. */
+export const DesktopAutoUpdater = lazy(() =>
+	keepPendingWhileReloading(
+		() => import("../components/updater/AutoUpdater.tsx")
+	)().then((module) => ({ default: module.AutoUpdater }))
+);
 
 /** A signed-in user is headed for the shell: fetch it alongside the remaining
  *  startup checks instead of after them. `layout` is false for the entries that

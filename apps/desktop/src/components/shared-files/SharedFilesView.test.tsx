@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, type ReactNode } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import type { Root } from "react-dom/client";
 import type { SharedFilesResult } from "@/src/hooks/useSharedFiles.ts";
 import type { SharedFile } from "@/src/lib/shared-files.ts";
 
@@ -10,6 +10,9 @@ if (!GlobalRegistrator.isRegistered) {
 }
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
+// React DOM decides at load whether the page has `input` events. Loaded before
+// the document exists, it never turns typing into `onChange`, so load it after.
+const { createRoot } = await import("react-dom/client");
 const { SHARED_FILES_STEP, SharedFilesView } = await import(
 	"./SharedFilesView.tsx"
 );

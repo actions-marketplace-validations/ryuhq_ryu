@@ -72,7 +72,7 @@ export function AppShowcaseCard({ app }: { app: AppShowcase }) {
 			</div>
 			<div className="mt-5 flex items-start justify-between gap-4">
 				<div className="min-w-0">
-					<div className="type-compact mb-2 flex flex-wrap items-center gap-2 font-mono text-muted-foreground">
+					<div className="type-compact mb-2 flex flex-wrap items-center gap-2 text-muted-foreground">
 						<span>{app.category}</span>
 						<span aria-hidden="true">·</span>
 						<span>{app.surfaceLabel}</span>
@@ -109,7 +109,7 @@ export function AppShowcaseGallery({
 		>
 			<section className="container mx-auto px-4 pt-24 pb-16 md:pt-32 md:pb-20">
 				<div className="max-w-3xl">
-					<p className="type-caption font-mono text-muted-foreground tracking-(--tracking-table-label)">
+					<p className="type-caption text-muted-foreground tracking-(--tracking-table-label)">
 						RYU APPS / OFFICIAL SURFACES
 					</p>
 					<h1 className="mt-5 max-w-3xl font-heading font-medium text-4xl tracking-tighter md:text-6xl">
@@ -140,14 +140,14 @@ export function AppShowcaseGallery({
 			<section className="container mx-auto px-4 pb-24 md:pb-32">
 				<div className="mb-12 flex flex-wrap items-end justify-between gap-4">
 					<div>
-						<p className="type-caption font-mono text-muted-foreground tracking-(--tracking-table-label)">
+						<p className="type-caption text-muted-foreground tracking-(--tracking-table-label)">
 							BUILT BY RYU
 						</p>
 						<h2 className="mt-3 font-heading font-medium text-3xl tracking-tight md:text-4xl">
 							Choose a surface for the job.
 						</h2>
 					</div>
-					<p className="type-caption font-mono text-muted-foreground">
+					<p className="type-caption text-muted-foreground">
 						<FeaturedAppsCount count={apps.length} />
 					</p>
 				</div>
@@ -231,7 +231,7 @@ export function AppShowcaseDetail({
 				</Link>
 				<div className="mt-10 grid items-center gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
 					<div className="min-w-0">
-						<div className="type-compact flex flex-wrap items-center gap-2 font-mono text-muted-foreground">
+						<div className="type-compact flex flex-wrap items-center gap-2 text-muted-foreground">
 							<span className="flex size-7 items-center justify-center rounded-lg bg-muted text-foreground">
 								<Icon
 									aria-hidden="true"
@@ -268,7 +268,7 @@ export function AppShowcaseDetail({
 								Read the docs
 							</a>
 						</div>
-						<p className="type-compact mt-5 font-mono text-muted-foreground">
+						<p className="type-compact mt-5 text-muted-foreground">
 							<OfficialAppLabel manifestId={app.manifestId} />
 						</p>
 					</div>
@@ -285,7 +285,7 @@ export function AppShowcaseDetail({
 			<section className="container mx-auto px-4 pb-20 md:pb-28">
 				<div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
 					<div>
-						<p className="type-caption font-mono text-muted-foreground uppercase tracking-(--tracking-table-label)">
+						<p className="type-caption text-muted-foreground uppercase tracking-(--tracking-table-label)">
 							<InsideAppLabel app={app.name} />
 						</p>
 						<h2 className="mt-4 max-w-md font-heading font-medium text-3xl tracking-tight md:text-4xl">
@@ -303,7 +303,7 @@ export function AppShowcaseDetail({
 			<section className="container mx-auto px-4 pb-24 md:pb-32">
 				<div className="grid gap-10 md:grid-cols-[0.72fr_1.28fr] md:gap-20">
 					<div>
-						<p className="type-caption font-mono text-muted-foreground tracking-(--tracking-table-label)">
+						<p className="type-caption text-muted-foreground tracking-(--tracking-table-label)">
 							KEEP EXPLORING
 						</p>
 						<h2 className="mt-3 font-heading font-medium text-2xl tracking-tight">

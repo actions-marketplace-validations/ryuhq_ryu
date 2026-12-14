@@ -28,27 +28,14 @@ import {
 	ProductsMenu,
 	ResourcesMenu,
 } from "./header-catalog-menus.tsx";
+import {
+	externalLinkTarget,
+	type HeaderLink,
+	isHeaderLinkActive,
+	MIN_BREAKPOINT_CLASS,
+} from "./header-links.ts";
 import { nextLinkHref } from "./next-link-href.ts";
 import { ProgressiveBlur } from "./progressive-blur.tsx";
-
-interface HeaderLink {
-	external?: boolean;
-	label: string;
-	/**
-	 * Hide the top-bar link below this breakpoint. Only set it on a link that
-	 * stays reachable another way at narrower widths (Docs is in Resources).
-	 */
-	minBreakpoint?: "lg";
-	/** Open an external link in this tab (the docs share this header's chrome). */
-	sameTab?: boolean;
-	to: string;
-}
-
-function externalLinkTarget(link: HeaderLink) {
-	return link.sameTab
-		? {}
-		: { rel: "noopener noreferrer", target: "_blank" as const };
-}
 
 // Top bar: Products and Resources menus, then Enterprise and Docs.
 // Marketplace lives inside the Products menu and Pricing inside Resources.
@@ -65,22 +52,7 @@ const MARKETING_LINKS: readonly HeaderLink[] = [
 	},
 ];
 
-/** Classes that hide a top-bar link below its `minBreakpoint`. */
-const MIN_BREAKPOINT_CLASS: Record<
-	NonNullable<HeaderLink["minBreakpoint"]>,
-	string
-> = {
-	lg: "hidden lg:inline-flex",
-};
-
 const NO_HIDDEN_PRODUCTS: readonly string[] = [];
-
-function isHeaderLinkActive(pathname: string, link: HeaderLink) {
-	return (
-		!link.external &&
-		(pathname === link.to || pathname.startsWith(`${link.to}/`))
-	);
-}
 
 function HeaderLinkList({
 	links,
@@ -340,6 +312,19 @@ export default function Header({
 									{portalUtilityMenu}
 								</div>
 							) : null}
+							{/* Below md the workspace links collapse into this menu button,
+							    kept in the top row: a second row held nothing but the button. */}
+							{!portalContextNav && links.length > 0 ? (
+								<div
+									className={cn(
+										"md:hidden",
+										portalUtilityMenu ? undefined : "ms-auto"
+									)}
+									data-slot="portal-mobile-navigation"
+								>
+									<PortalMobileNavigation links={links} pathname={pathname} />
+								</div>
+							) : null}
 						</div>
 						{portalContextNav ? (
 							<div className="flex min-h-12 items-center gap-3 px-4 sm:px-6">
@@ -365,16 +350,13 @@ export default function Header({
 								</div>
 							</div>
 						) : links.length > 0 ? (
-							<div className="flex min-h-12 items-center px-4 sm:px-6">
+							<div className="hidden min-h-12 items-center px-4 sm:px-6 md:flex">
 								<nav
 									aria-label={localizedWorkspaceNavigation}
-									className="hidden items-center gap-0.5 md:flex"
+									className="flex items-center gap-0.5"
 								>
 									<HeaderLinkList links={links} pathname={pathname} portal />
 								</nav>
-								<div className="ms-auto md:hidden">
-									<PortalMobileNavigation links={links} pathname={pathname} />
-								</div>
 							</div>
 						) : null}
 					</div>

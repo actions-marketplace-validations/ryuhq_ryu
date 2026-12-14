@@ -80,7 +80,7 @@ export function HelpEscalationLadder({
 					>
 						<span
 							aria-hidden="true"
-							className="absolute start-0 top-0 flex size-8 items-center justify-center rounded-full bg-foreground font-mono text-background text-xs"
+							className="absolute start-0 top-0 flex size-8 items-center justify-center rounded-full bg-foreground text-background text-xs"
 						>
 							{index + 1}
 						</span>

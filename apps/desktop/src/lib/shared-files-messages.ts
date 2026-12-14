@@ -49,15 +49,17 @@ const imageGenerationPartSchema = z.object({
 	type: z.literal("data-image-generation"),
 });
 
+// A bare `z.unknown()` key must be present in zod 4, so the free-form fields
+// are marked optional: a create input that holds only a title still counts.
 const artifactInputSchema = z.object({
-	content: z.unknown(),
+	content: z.unknown().optional(),
 	docId: text,
 	filePath: text,
-	kind: z.unknown(),
+	kind: z.unknown().optional(),
 	language: text,
 	mime: text,
 	spaceId: text,
-	title: z.unknown(),
+	title: z.unknown().optional(),
 	url: text,
 });
 

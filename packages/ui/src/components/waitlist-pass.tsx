@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useFormatLocale } from "../hooks/use-format-locale.ts";
+import { useMounted } from "../hooks/use-mounted.ts";
 import { isNativeNumber } from "../lib/native-primitive-observation.ts";
 import { passBackdropSeed } from "../lib/pass-share.ts";
 import { cn } from "../lib/utils.ts";
@@ -141,11 +142,13 @@ export const formatPassSerial = (seed: string | null | undefined): string => {
 
 /**
  * "Jan 5, 2026, 07:30 PM" from an ISO stamp, in `locale` (the UI's language by
- * default); null for missing or unparseable input.
+ * default); null for missing or unparseable input. In the viewer's own zone,
+ * or in `timeZone` (labelled) when given.
  */
 export const formatPassDate = (
 	iso: string | null | undefined,
-	locale: string = activeLocale()
+	locale: string = activeLocale(),
+	timeZone?: string
 ): string | null => {
 	if (!iso) {
 		return null;
@@ -162,6 +165,7 @@ export const formatPassDate = (
 		minute: "2-digit",
 		month: "short",
 		year: "numeric",
+		...(timeZone ? { timeZone, timeZoneName: "short" } : {}),
 	}).format(date);
 };
 
@@ -332,7 +336,16 @@ export function WaitlistPass({
 	// The handle as drawn: kept `@name` under rtl (the avatar takes the plain text).
 	const heroText =
 		showHandle || !username ? displayName : handleLabel(username);
-	const memberSince = formatPassDate(joinedAt, formatLocale);
+	// The server cannot know the viewer's zone: the server render and
+	// hydration print the moment in UTC, labelled, then the card switches to
+	// the viewer's own zone. Printing the machine's zone on both sides failed
+	// hydration (#418) for every viewer outside UTC.
+	const mounted = useMounted();
+	const memberSince = formatPassDate(
+		joinedAt,
+		formatLocale,
+		mounted ? undefined : "UTC"
+	);
 	const showPosition =
 		isNativeNumber(totalWaiting) && totalWaiting > QUEUE_STATS_MIN;
 	// TWO seeds, deliberately, because the two things they colour answer

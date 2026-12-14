@@ -160,5 +160,5 @@
     "test:wiring": "bun test e2e/wiring/"
   },
   "type": "module",
-  "version": "0.5.4"
+  "version": "0.5.5"
 }

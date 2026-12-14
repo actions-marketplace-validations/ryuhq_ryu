@@ -90,7 +90,7 @@ export function FeatureExplorerTabs({
 						>
 							<span
 								aria-hidden="true"
-								className="hidden font-mono text-muted-foreground text-xs tabular-nums lg:inline"
+								className="hidden text-muted-foreground text-xs tabular-nums lg:inline"
 							>
 								{String(index + 1).padStart(2, "0")}
 							</span>

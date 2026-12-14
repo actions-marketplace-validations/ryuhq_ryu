@@ -62,7 +62,7 @@ export function ProductQuickstart({
 						>
 							<span
 								aria-hidden="true"
-								className="flex size-8 items-center justify-center rounded-full bg-foreground font-mono text-background text-xs tabular-nums"
+								className="flex size-8 items-center justify-center rounded-full bg-foreground text-background text-xs tabular-nums"
 							>
 								{index + 1}
 							</span>

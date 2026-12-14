@@ -37,7 +37,7 @@ export function SpacesMockup() {
 				<div className="min-w-0 p-3 sm:p-4">
 					<div className="flex items-center justify-between gap-2">
 						<div>
-							<p className="type-mock-8 font-mono text-muted-foreground">
+							<p className="type-mock-8 text-muted-foreground">
 								SPACE / PRODUCT-NOTES
 							</p>
 							<p className="mt-1 font-heading font-medium text-xs">
@@ -51,7 +51,7 @@ export function SpacesMockup() {
 					</div>
 					<div className="relative mt-3">
 						<Search className="absolute start-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
-						<div className="type-mock-8 rounded border border-border bg-muted/20 py-1.5 ps-7 pe-2 font-mono text-muted-foreground">
+						<div className="type-mock-8 rounded border border-border bg-muted/20 py-1.5 ps-7 pe-2 text-muted-foreground">
 							Search this Space…
 						</div>
 					</div>
@@ -73,7 +73,7 @@ export function SpacesMockup() {
 								>
 									<FileText className="size-3 shrink-0 text-muted-foreground" />
 									<div className="min-w-0">
-										<p className="type-mock-8 truncate font-mono">{name}</p>
+										<p className="type-mock-8 truncate">{name}</p>
 										<p className="type-mock-7 mt-0.5 text-muted-foreground">
 											{note}
 										</p>
@@ -135,7 +135,7 @@ export function CalendarMockup() {
 				<div className="min-w-0 p-3 sm:p-4">
 					<div className="flex items-center justify-between gap-2">
 						<div>
-							<p className="type-mock-8 font-mono text-muted-foreground">
+							<p className="type-mock-8 text-muted-foreground">
 								SCHEDULE / SEPTEMBER
 							</p>
 							<p className="mt-1 font-heading font-medium text-xs">
@@ -155,7 +155,7 @@ export function CalendarMockup() {
 						<div className="grid grid-cols-7 border-border border-b bg-muted/20">
 							{weekdays.map((day, index) => (
 								<span
-									className="type-mock-8 py-1.5 text-center font-mono text-muted-foreground"
+									className="type-mock-8 py-1.5 text-center text-muted-foreground"
 									key={`${day}-${index}`}
 								>
 									{day}
@@ -172,7 +172,7 @@ export function CalendarMockup() {
 									>
 										<span
 											className={cn(
-												"type-mock-8 font-mono",
+												"type-mock-8 tabular-nums",
 												inMonth && day === 16
 													? "flex size-4 items-center justify-center rounded-full bg-foreground text-background"
 													: inMonth
@@ -202,7 +202,7 @@ export function CalendarMockup() {
 							<span className="size-1.5 rounded-full bg-success" />
 							<span className="type-mock-8">Next run · Research brief</span>
 						</div>
-						<span className="type-mock-8 font-mono text-muted-foreground">
+						<span className="type-mock-8 text-muted-foreground tabular-nums">
 							tomorrow · 09:00
 						</span>
 					</div>
@@ -297,7 +297,7 @@ export function CanvasMockup() {
 						/>
 					</svg>
 					<div className="absolute inset-x-3 top-2 flex items-center justify-between">
-						<span className="type-mock-8 font-mono text-muted-foreground">
+						<span className="type-mock-8 text-muted-foreground">
 							BOARD / LAUNCH-SYSTEM
 						</span>
 						<div className="flex gap-1.5">
@@ -340,7 +340,7 @@ export function CanvasMockup() {
 						<ChevronRight className="size-3 text-muted-foreground rtl:-scale-x-100" />
 					</div>
 					<p className="type-mock-8 text-muted-foreground">Selected</p>
-					<p className="type-mock-9 mt-1 font-mono">compose-02</p>
+					<p className="type-mock-9 mt-1">compose-02</p>
 					<div className="mt-4 space-y-2">
 						<MiniLines
 							count={4}

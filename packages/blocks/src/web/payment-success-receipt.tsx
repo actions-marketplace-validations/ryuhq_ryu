@@ -389,9 +389,7 @@ function PaymentReceiptPrinter({
 		>
 			<div className={styles.machine}>
 				<div className={styles.header}>
-					<span className="font-medium font-mono text-xs tracking-widest">
-						RYU
-					</span>
+					<span className="font-medium text-xs tracking-widest">RYU</span>
 					<span aria-hidden="true" className={styles.indicator} />
 				</div>
 				<div className={styles.screen}>
@@ -399,7 +397,7 @@ function PaymentReceiptPrinter({
 					{amountLabel ? (
 						<div className="mt-3 flex items-center justify-between gap-4 text-sm">
 							<span className="opacity-60">Total paid</span>
-							<span className="font-mono">{amountLabel}</span>
+							<span className="tabular-nums">{amountLabel}</span>
 						</div>
 					) : null}
 					<div

@@ -8,7 +8,9 @@
  * - Every new session is stamped with its `surface`, whatever the flag says.
  *   The session-create hook is the authoritative check for every sign-in path
  *   (email, social, passkey, OTP, magic link, SSO, one-tap, `/device/session`,
- *   Telegram, `/device/token`).
+ *   Telegram, `/device/token`). The session-create after-hook recounts once
+ *   the row is stored (`settleDeviceLimitSession`), so sign-ins that overlap
+ *   cannot all take the last slot.
  * - `/device/approve`: a browser approving a Desktop, CLI, extension, or
  *   mobile sign-in is refused BEFORE the grant is approved, so the user is
  *   told in the browser instead of the device timing out.
@@ -77,6 +79,11 @@ export interface DeviceLimitContext {
 				update: Record<string, unknown>;
 				where: { field: string; value: string }[];
 			}): Promise<T | null>;
+			/** Withdraws a session admitted past the cap by a concurrent sign-in. */
+			delete?(input: {
+				model: string;
+				where: { field: string; value: string }[];
+			}): Promise<void>;
 		};
 		internalAdapter: { findUserById(userId: string): Promise<unknown> };
 	};
@@ -148,16 +155,21 @@ async function isAnonymousUser(
 	);
 }
 
+interface SurfaceUsage {
+	count: number;
+	limit: number;
+}
+
 /**
- * The refusal for one more `surface` session of `userId`, or null when the
- * sign-in may proceed (not enforced, anonymous guest, or under the cap).
+ * The cap and live session count of `surface` for `userId`, or null when the
+ * cap does not apply (not enforced, anonymous guest) or cannot be read.
  */
-export async function deviceLimitRefusalFor(
+async function enforcedSurfaceUsage(
 	ctx: DeviceLimitContext,
 	userId: string,
 	surface: DeviceSurface,
-	lookupPolicy: DeviceLimitPolicyLookup = resolveDeviceLimitPolicy
-): Promise<APIError | null> {
+	lookupPolicy: DeviceLimitPolicyLookup
+): Promise<SurfaceUsage | null> {
 	const policy = await lookupPolicy(userId);
 	if (!policy.enforced) {
 		return null;
@@ -170,15 +182,28 @@ export async function deviceLimitRefusalFor(
 			ctx.context.adapter,
 			userId
 		);
-		const limit = policy.limits[surface];
-		return counts[surface] >= limit
-			? deviceLimitRefusalError(surface, limit)
-			: null;
+		return { count: counts[surface], limit: policy.limits[surface] };
 	} catch {
 		// A failed user or session read leaves the limit unknown: allow the
 		// sign-in rather than turn a database hiccup into a lockout.
 		return null;
 	}
+}
+
+/**
+ * The refusal for one more `surface` session of `userId`, or null when the
+ * sign-in may proceed (not enforced, anonymous guest, or under the cap).
+ */
+export async function deviceLimitRefusalFor(
+	ctx: DeviceLimitContext,
+	userId: string,
+	surface: DeviceSurface,
+	lookupPolicy: DeviceLimitPolicyLookup = resolveDeviceLimitPolicy
+): Promise<APIError | null> {
+	const usage = await enforcedSurfaceUsage(ctx, userId, surface, lookupPolicy);
+	return usage && usage.count >= usage.limit
+		? deviceLimitRefusalError(surface, usage.limit)
+		: null;
 }
 
 function isDeviceLimitRefusal(error: unknown): boolean {
@@ -248,6 +273,12 @@ function isSessionReplacement(session: Record<string, unknown>): boolean {
 }
 
 /**
+ * Sessions `stampDeviceLimitSession` admitted under an enforced cap, by
+ * endpoint context and session token, with the cap they were admitted under.
+ */
+const admittedUnderCap = new WeakMap<object, Map<string, number>>();
+
+/**
  * Stamp `surface` on a session being created and, when enforced, refuse it
  * over the cap. Returns the session data to store; throws the refusal.
  * A replacement of an existing session keeps its surface and is never
@@ -275,16 +306,67 @@ export async function stampDeviceLimitSession<
 	if (!ctx || impersonated || typeof userId !== "string" || !userId) {
 		return stamped;
 	}
-	const refusal = await deviceLimitRefusalFor(
-		ctx,
-		userId,
-		surface,
-		lookupPolicy
-	);
-	if (refusal) {
-		throw refusal;
+	const usage = await enforcedSurfaceUsage(ctx, userId, surface, lookupPolicy);
+	if (!usage) {
+		return stamped;
+	}
+	if (usage.count >= usage.limit) {
+		throw deviceLimitRefusalError(surface, usage.limit);
+	}
+	const { token } = session;
+	if (typeof token === "string") {
+		const admitted = admittedUnderCap.get(ctx) ?? new Map<string, number>();
+		admitted.set(token, usage.limit);
+		admittedUnderCap.set(ctx, admitted);
 	}
 	return stamped;
+}
+
+/**
+ * Recount a session's surface once the row is stored, and withdraw the session
+ * (delete it, throw the refusal) when the surface is now over its cap.
+ *
+ * The count in `stampDeviceLimitSession` runs before the insert, so sign-ins
+ * that overlap all see the same count and would all be admitted. Each one
+ * recounts after its own insert; a session that is kept saw itself and every
+ * session kept before it within the cap, so overlapping sign-ins can never
+ * leave the surface over the cap. Under contention more than one may be
+ * withdrawn, and the device retries. A failed recount or delete keeps the
+ * session (fail-open, as for the count before the insert).
+ */
+export async function settleDeviceLimitSession(
+	session: Record<string, unknown>,
+	ctx: DeviceLimitContext | null | undefined
+): Promise<void> {
+	const { id, token, userId } = session;
+	const surface = session[DEVICE_SURFACE_FIELD];
+	const admitted = ctx ? admittedUnderCap.get(ctx) : undefined;
+	const limit = typeof token === "string" ? admitted?.get(token) : undefined;
+	if (
+		!(ctx && admitted && limit !== undefined && isDeviceSurface(surface)) ||
+		typeof id !== "string" ||
+		typeof token !== "string" ||
+		typeof userId !== "string"
+	) {
+		return;
+	}
+	admitted.delete(token);
+	try {
+		const counts = await countLiveSessionsBySurfaceForUser(
+			ctx.context.adapter,
+			userId
+		);
+		if (counts[surface] <= limit || !ctx.context.adapter.delete) {
+			return;
+		}
+		await ctx.context.adapter.delete({
+			model: "session",
+			where: [{ field: "id", value: id }],
+		});
+	} catch {
+		return;
+	}
+	throw deviceLimitRefusalError(surface, limit);
 }
 
 // --- Device-flow pre-checks -------------------------------------------------

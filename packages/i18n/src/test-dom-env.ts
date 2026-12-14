@@ -44,9 +44,23 @@ export interface TestReactRoot {
 
 interface ReactDomClientModule {
 	createRoot(container: Element | DocumentFragment): TestReactRoot;
+	hydrateRoot(
+		container: Element | Document,
+		initialChildren: ReactNode,
+		options?: { onRecoverableError?: (error: unknown) => void }
+	): TestReactRoot;
 }
 
 /** `react-dom/client`, loaded after {@link registerTestDom}. */
 export async function loadReactDomClient(): Promise<ReactDomClientModule> {
 	return await import(resolveTestDependency("react-dom/client"));
+}
+
+interface ReactDomServerModule {
+	renderToString(node: ReactNode): string;
+}
+
+/** `react-dom/server`, for rendering the HTML a client then hydrates. */
+export async function loadReactDomServer(): Promise<ReactDomServerModule> {
+	return await import(resolveTestDependency("react-dom/server"));
 }

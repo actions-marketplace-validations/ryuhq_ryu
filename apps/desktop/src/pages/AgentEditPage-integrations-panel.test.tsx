@@ -30,7 +30,19 @@ beforeEach(async () => {
 	globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => {
 		const url = new URL(input instanceof Request ? input.url : String(input));
 		if (url.pathname === "/api/gateway/config") {
-			return Response.json({ auth: { api_keys: [], require_auth: false } });
+			// A gateway always serves `auth` and `providers`; the client rejects a
+			// config without them, and the panel then hides the gateway URL.
+			return Response.json({
+				auth: { api_keys: [], require_auth: false },
+				providers: {
+					anthropic: null,
+					core: null,
+					genai: null,
+					local: null,
+					openai: null,
+					openrouter: null,
+				},
+			});
 		}
 		return Response.json({ error: "Unexpected request" }, { status: 404 });
 	}) as typeof fetch;

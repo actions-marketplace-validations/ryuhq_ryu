@@ -147,6 +147,9 @@ export interface MarketplaceHost {
 	/** The Creators directory and profiles. Optional: a surface without a
 	 *  control-plane binding renders the tab's unavailable state. */
 	creators?: MarketplaceCreatorsService;
+	/** Optional surface-owned step-up (`billing.payout`) around minting a hosted
+	 *  seller onboarding link. Resolves `null` when the prompt is dismissed. */
+	guardPayout?: <T>(action: () => Promise<T>) => Promise<T | null>;
 	/** Optional surface-owned confirmation around card-funded purchases. */
 	guardPurchase?: <T>(action: () => Promise<T>) => Promise<T | null>;
 	/** The heart on a store card: bulk count reads plus like/unlike, keyed by the

@@ -15,10 +15,14 @@ mock.module("@/src/hooks/useActiveNode.ts", () => ({
 	useActiveNode: () => node,
 }));
 const realSurface = await import("@/src/contexts/app-surface-context.tsx");
+// `mock.module` patches the imported namespace in place, so
+// `realSurface.useAppSurface` would be this mock calling itself. Keep the
+// original function before mocking.
+const realUseAppSurface = realSurface.useAppSurface;
 mock.module("@/src/contexts/app-surface-context.tsx", () => ({
 	...realSurface,
 	useAppSurface: () => ({
-		...realSurface.useAppSurface(),
+		...realUseAppSurface(),
 		canUseNativeShell: true,
 	}),
 }));

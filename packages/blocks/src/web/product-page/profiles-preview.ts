@@ -8,6 +8,7 @@ import type {
 } from "./profile-types.ts";
 import {
 	DEVICES_PROFILE,
+	EARLY_ACCESS_FAQ,
 	ISLAND_PROFILE,
 	MOBILE_PROFILE,
 } from "./profiles-preview-surfaces.ts";
@@ -19,8 +20,12 @@ import {
  * from `PUBLISHED_PRICING`, never typed by hand. What a page needs:
  * `ARCHETYPE_REQUIREMENTS` in ./archetypes.ts and `profileGaps` in ./profiles.ts.
  *
- * Compute, Share and Hire come from the exchange docs, which say what the
- * Desktop pages do today and what is planned. Hire states no price, credit or
+ * Compute, Share and Hire quote the code that defines them: the Desktop
+ * exchange preview and its release gate for Compute and Share, and the catalog
+ * and service-runtime notes for Hire. Their docs pages left the docs site with
+ * the other unshipped surfaces (98cff06261), and Compute and Share are hidden
+ * in Desktop for everyone in this release (653b0b8c86), so "Available today"
+ * lists only what a visitor can do now. Hire states no price, credit or
  * receipt (it has none). Island, Mobile and Devices live in
  * ./profiles-preview-surfaces.ts.
  */
@@ -37,30 +42,34 @@ export const PROFILE_SLUGS = [
 
 export type ProfileSlug = (typeof PROFILE_SLUGS)[number];
 
-const DOCS = "apps/fumadocs/content/docs";
-const EXCHANGE_DOC = `${DOCS}/surfaces/desktop/user-guide/compute-share.mdx`;
-const HIRE_DOC = `${DOCS}/standalone/hire.mdx`;
+const EXCHANGE_UI = "apps/desktop/src/components/exchange";
+const EXCHANGE_SURFACE = `${EXCHANGE_UI}/ComputeShareSurface.tsx`;
+const COMPUTE_FINDER = `${EXCHANGE_UI}/ComputeShareSurface-compute-finder.tsx`;
+const SHARE_BUILDER = `${EXCHANGE_UI}/ComputeShareSurface-share-builder.tsx`;
+const COMPUTE_MCP_CATALOG =
+	"packages/blocks/src/web/data/catalog/compute-mcp.tsx";
+const HIRE_CATALOG = "packages/blocks/src/web/data/catalog/notify-hire.tsx";
 
-/** Neither exchange surface has a public API yet. */
+/** Neither exchange surface has a backend, let alone a public API. */
 const NO_EXCHANGE_API: ProductFact = {
 	label: "Public API",
 	value: "None yet",
 	source: {
-		path: EXCHANGE_DOC,
-		quote: "This build has no public lease, provider-enrollment, or payout API",
+		path: "apps/desktop/src/lib/compute-share-availability.ts",
+		quote: "No lease, provider-enrollment, metering or payout backend exists",
 	},
 };
 
-const ROLLOUT: ProductSource = {
-	path: EXCHANGE_DOC,
-	quote: "Compute and Share are off by default and rolled out gradually.",
+/** Both exchange pages offer a demo beside early access. */
+const BOOK_A_DEMO: ProductSource = {
+	path: COMPUTE_MCP_CATALOG,
+	quote: "secondaryCta: BOOK_DEMO,",
 };
 
 const EXCHANGE_DOCS: readonly ProductDocLink[] = [
 	{
-		label: "Compute and Share",
-		path: "/docs/surfaces/desktop/user-guide/compute-share",
-		description: "What the Desktop pages do today, and what is not live yet.",
+		label: "Sandboxing and isolation",
+		path: "/docs/security/sandboxing-isolation",
 	},
 	{
 		label: "Nodes, presence, and private networking",
@@ -78,25 +87,18 @@ const COMPUTE_PROFILE: ProductProfile = {
 			label: "Workload",
 			value: "Any lane, CPU, or GPU",
 			source: {
-				path: EXCHANGE_DOC,
-				quote: "**Workload** - any lane, CPU, or GPU.",
+				path: COMPUTE_FINDER,
+				quote:
+					'{ label: "Any lane", value: "any" }, { label: "CPU", value: "cpu" }, { label: "GPU", value: "gpu" },',
 			},
 		},
 		{
 			label: "Lease lengths",
 			value: "15 minutes, 1 hour, or 4 hours",
 			source: {
-				path: EXCHANGE_DOC,
-				quote: "**Lease length** - 15 minutes, 1 hour, or 4 hours.",
-			},
-		},
-		{
-			label: "Location",
-			value: "Agent sidebar or command palette",
-			source: {
-				path: EXCHANGE_DOC,
+				path: COMPUTE_FINDER,
 				quote:
-					"Open **Compute** or **Share** from the sidebar in Agent or the command palette.",
+					'{ label: "15 minutes", value: "15m" }, { label: "1 hour", value: "1h" }, { label: "4 hours", value: "4h" },',
 			},
 		},
 		NO_EXCHANGE_API,
@@ -104,40 +106,33 @@ const COMPUTE_PROFILE: ProductProfile = {
 	status: {
 		today: [
 			{
-				text: "Choose a workload and a lease length on the Compute page in Ryu Desktop.",
-				source: {
-					path: EXCHANGE_DOC,
-					quote:
-						"Choose workload and lease length; live provider search is not enabled yet",
-				},
+				text: "Join early access to hear when it ships.",
+				source: EARLY_ACCESS_FAQ,
 			},
-			{
-				text: "Off by default, and turned on for accounts gradually.",
-				source: ROLLOUT,
-			},
+			{ text: "Book a demo", source: BOOK_A_DEMO },
 		],
 		planned: [
 			{
 				text: "Live provider search. Find capacity stays off until the provider network is up.",
 				source: {
-					path: EXCHANGE_DOC,
-					quote:
-						"**Find capacity** stays disabled while the provider network is unavailable",
+					path: COMPUTE_FINDER,
+					quote: "Provider network is not enabled.",
 				},
 			},
 			{
 				text: "Each lease runs in a short-lived, scoped workspace on the host.",
 				source: {
-					path: EXCHANGE_DOC,
-					quote: "A lease is planned as a short-lived Ryu workcell",
+					path: EXCHANGE_SURFACE,
+					quote:
+						"A short-lived workcell, not a login to someone else's machine.",
 				},
 			},
 			{
 				text: "The lease owner gets the job result and a receipt for the measured work.",
 				source: {
-					path: EXCHANGE_DOC,
+					path: EXCHANGE_SURFACE,
 					quote:
-						"The lease owner receives the job result and a receipt for the measured work.",
+						"The final lease receipt carries the measured duration and cost.",
 				},
 			},
 		],
@@ -145,8 +140,8 @@ const COMPUTE_PROFILE: ProductProfile = {
 			{
 				text: "SSH, VNC, or a login to the provider's machine.",
 				source: {
-					path: EXCHANGE_DOC,
-					quote: "not SSH, VNC, or a login to the provider's machine",
+					path: EXCHANGE_SURFACE,
+					quote: "The host supplies compute, not access to its machine.",
 				},
 			},
 		],
@@ -160,26 +155,26 @@ const SHARE_PROFILE: ProductProfile = {
 			label: "Offers",
 			value: "A compute lane or a hosted agent",
 			source: {
-				path: EXCHANGE_DOC,
+				path: SHARE_BUILDER,
 				quote:
-					"**Hosted agent** - run a signed, approved agent package on the node.",
+					'{ label: "Compute lane", value: "compute" }, { label: "Hosted agent", value: "agent" },',
 			},
 		},
 		{
 			label: "Schedule",
 			value: "When idle, or on a schedule",
 			source: {
-				path: EXCHANGE_DOC,
-				quote: "Choose **When idle** or **On a schedule**.",
+				path: SHARE_BUILDER,
+				quote:
+					'{ label: "When idle", value: "idle" }, { label: "On a schedule", value: "schedule" },',
 			},
 		},
 		{
 			label: "Active work",
 			value: "Protect active work refuses leases",
 			source: {
-				path: EXCHANGE_DOC,
-				quote:
-					"Keep **Protect active work** on if the node must refuse leases while you use it.",
+				path: SHARE_BUILDER,
+				quote: "Only accept leases when this node is idle.",
 			},
 		},
 		NO_EXCHANGE_API,
@@ -187,52 +182,43 @@ const SHARE_PROFILE: ProductProfile = {
 	status: {
 		today: [
 			{
-				text: "Choose an offer and a schedule on the Share page in Ryu Desktop.",
-				source: {
-					path: EXCHANGE_DOC,
-					quote: "Choose an offer and schedule; publishing is not enabled yet",
-				},
+				text: "Join early access to hear when it ships.",
+				source: EARLY_ACCESS_FAQ,
 			},
-			{
-				text: "Preview your provider policy locally before anything is published.",
-				source: {
-					path: EXCHANGE_DOC,
-					quote: "These controls are a local preview of the provider policy.",
-				},
-			},
+			{ text: "Book a demo", source: BOOK_A_DEMO },
 		],
 		planned: [
 			{
 				text: "Publish a listing, once enrollment, metering, and payout controls exist.",
 				source: {
-					path: EXCHANGE_DOC,
+					path: EXCHANGE_SURFACE,
 					quote:
-						"**Publish listing** stays disabled until provider enrollment, metering, and payout controls are available.",
+						"This deployment cannot publish a node yet. Provider enrollment, metering, and payout controls must land before sharing goes live.",
 				},
 			},
 			{
-				text: "Gateway enforces each lease's identity, grants, budget, audit, metering, and payout.",
+				text: "Usage will be metered before a provider payout is released.",
 				source: {
-					path: EXCHANGE_DOC,
-					quote:
-						"**Gateway** must enforce the lease's identity, capability grants, budget, audit, metering, and payout rules.",
+					path: EXCHANGE_SURFACE,
+					quote: "Usage will be metered before a provider payout is released.",
 				},
 			},
 		],
 		notPlanned: [
 			{
-				text: "Giving a renter your node token, host files, private keys, or an open remote session.",
+				text: "Giving a renter your node token or host files.",
 				source: {
-					path: EXCHANGE_DOC,
+					path: EXCHANGE_SURFACE,
 					quote:
-						"A provider never gives a renter the node token, host files, private keys, or an unrestricted remote session.",
+						'{ description: "Never sent to a renter.", title: "Node token" }, { description: "Stay on the provider node.", title: "Host files" },',
 				},
 			},
 			{
 				text: "Offering a Ryu-managed node as your own.",
 				source: {
-					path: EXCHANGE_DOC,
-					quote: "are not offered as personal providers",
+					path: SHARE_BUILDER,
+					quote:
+						"activeNode.managed ? [] : shareOriginsForNode(activeNode, null)",
 				},
 			},
 		],
@@ -240,11 +226,11 @@ const SHARE_PROFILE: ProductProfile = {
 	docs: EXCHANGE_DOCS,
 };
 
-/** Hire's own "What to use now" answer. */
-const RYU_APPS_TODAY: ProductSource = {
-	path: HIRE_DOC,
+/** What Hire's own page sends a visitor to today. */
+const MARKETPLACE_TODAY: ProductSource = {
+	path: HIRE_CATALOG,
 	quote:
-		"install it from [Ryu Apps](/docs/extend/develop/extensions/ryu-apps) and run it in",
+		"Install apps and plugins from the Marketplace and run them in Ryu Desktop.",
 };
 
 const HIRE_PROFILE: ProductProfile = {
@@ -253,82 +239,82 @@ const HIRE_PROFILE: ProductProfile = {
 			label: "Status",
 			value: "Not yet available",
 			source: {
-				path: HIRE_DOC,
-				quote: "Ryu Hire is in early access and **not yet available**",
+				path: "packages/blocks/src/web/data/standalone-pricing.ts",
+				quote: "there is no self-serve way to start a specialist run today",
 			},
 		},
 		{
 			label: "Planned",
 			value: "Run one specialist once, with nothing to install",
 			source: {
-				path: HIRE_DOC,
+				path: HIRE_CATALOG,
 				quote:
-					"review what it needs, and run it once without installing the agent.",
+					"Bring in a specialist agent for one task, with nothing to install.",
 			},
 		},
 		{
 			label: "API or self-hosted service",
 			value: "None published",
 			source: {
-				path: HIRE_DOC,
-				quote:
-					"Ryu hasn't published a self-hosted Hire service or a Hire API contract.",
+				path: "docs/standalone-services-runtime.md",
+				quote: "There is no runtime, API or checkout yet.",
 			},
 		},
 		{
 			label: "Use today",
 			value: "Ryu Apps in OS or Agent",
-			source: RYU_APPS_TODAY,
+			source: {
+				path: "apps/fumadocs/content/docs/surfaces/desktop/ryu-os.mdx",
+				quote:
+					"when you need to operate nodes, models, tools, permissions, and Apps.",
+			},
 		},
 	],
 	status: {
 		today: [
 			{
-				text: "Install a specialist from Ryu Apps and run it in OS or Agent.",
-				source: RYU_APPS_TODAY,
+				text: "Install apps and plugins from the Marketplace and run them in Ryu Desktop.",
+				source: MARKETPLACE_TODAY,
 			},
 			{
-				text: "Installed apps keep a persistent workspace and the normal permission and audit path.",
+				text: "Runs sandboxed, with only the permissions you approved.",
 				source: {
-					path: HIRE_DOC,
-					quote:
-						"Installed apps run with a persistent workspace and the normal permission and audit path.",
+					path: "apps/desktop/src/contributions/host/PluginHostPanel.tsx",
+					quote: "Runs sandboxed, with only the permissions you approved.",
 				},
 			},
 		],
 		planned: [
 			{
-				text: "Choose a specialist from the Ryu Apps catalog.",
+				text: "Find an agent by the outcome you need, not the runtime it uses.",
 				source: {
-					path: HIRE_DOC,
-					quote: "You would choose a specialist from the Ryu Apps catalog,",
+					path: HIRE_CATALOG,
+					quote:
+						"Find an agent by the outcome you need, not the runtime it uses.",
 				},
 			},
 			{
-				text: "The specialist works in a managed execution context and returns the result.",
+				text: "See the connections and context the run asks for before you approve.",
 				source: {
-					path: HIRE_DOC,
+					path: HIRE_CATALOG,
 					quote:
-						"The specialist works in a managed execution context and returns the result.",
+						"See the connections and context the run asks for before you approve.",
+				},
+			},
+			{
+				text: "The agent runs with only the access you approved, then returns the result.",
+				source: {
+					path: HIRE_CATALOG,
+					quote:
+						"The agent runs with only the access you approved, then returns the result.",
 				},
 			},
 		],
 	},
 	docs: [
-		{
-			label: "Ryu Hire",
-			path: "/docs/standalone/hire",
-			description: "The planned flow, and what to use now.",
-		},
+		{ label: "Apps", path: "/docs/surfaces/desktop/user-guide/apps" },
+		{ label: "Agent", path: "/docs/surfaces/desktop/agent" },
 		{ label: "Ryu Apps", path: "/docs/extend/develop/extensions/ryu-apps" },
-		{ label: "Standalone services", path: "/docs/standalone" },
-	],
-	related: [
-		{
-			label: "Compute and Share",
-			href: "/docs/surfaces/desktop/user-guide/compute-share",
-			kind: "docs",
-		},
 	],
 };
 

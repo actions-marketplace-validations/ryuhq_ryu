@@ -41,7 +41,7 @@ function DeploymentCards() {
 					data-product-card=""
 					key={option.id}
 				>
-					<p className="font-mono text-muted-foreground text-xs tabular-nums">
+					<p className="text-muted-foreground text-xs tabular-nums">
 						{String(index + 1).padStart(2, "0")}
 					</p>
 					<h3 className="mt-2 font-heading font-medium text-base text-foreground">
@@ -99,7 +99,7 @@ export function EnterpriseDeployment() {
 									key={option.id}
 									scope="col"
 								>
-									<span className="block font-mono text-muted-foreground text-xs tabular-nums">
+									<span className="block text-muted-foreground text-xs tabular-nums">
 										{String(index + 1).padStart(2, "0")}
 									</span>
 									<span className="mt-2 block font-heading font-medium text-base text-foreground">

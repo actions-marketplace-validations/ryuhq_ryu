@@ -5,7 +5,7 @@ use super::*;
 /// A throwaway P-256 key generated per test run, so no private key is
 /// committed to the repository.
 static TEST_KEY: std::sync::LazyLock<rcgen::KeyPair> =
-    std::sync::LazyLock::new(|| rcgen::KeyPair::generate().unwrap());
+    std::sync::LazyLock::new(|| rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap());
 
 #[tokio::test]
 async fn approle_login_issues_scoped_tokens_and_honors_single_use() {

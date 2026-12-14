@@ -25,6 +25,9 @@ import { testRender } from "./cli-test-render.ts";
 
 const LOCAL_TARGET = { url: "http://127.0.0.1:7980", token: null };
 const realFetch = globalThis.fetch;
+// The highlight assertions read ryuTheme's colors, and TerminalThemeProvider
+// swaps to the hue-free palette when NO_COLOR is set (CI runners set it).
+const originalNoColor = process.env.NO_COLOR;
 
 type WorkspaceState = ReturnType<typeof useWorkspace>;
 type OverlayState = ReturnType<typeof useOverlay>;
@@ -170,6 +173,11 @@ function stubSidebarApi(): void {
 
 afterEach(async () => {
 	globalThis.fetch = realFetch;
+	if (originalNoColor === undefined) {
+		delete process.env.NO_COLOR;
+	} else {
+		process.env.NO_COLOR = originalNoColor;
+	}
 	if (previousSettingsOverlay) {
 		registerOverlay(previousSettingsOverlay);
 		previousSettingsOverlay = undefined;
@@ -197,6 +205,7 @@ async function boot(height = 64, focused = false): Promise<void> {
 		Body: () => null,
 	});
 	stubSidebarApi();
+	delete process.env.NO_COLOR;
 	await act(async () => {
 		testSetup = await testRender(<Harness focused={focused} />, {
 			height,

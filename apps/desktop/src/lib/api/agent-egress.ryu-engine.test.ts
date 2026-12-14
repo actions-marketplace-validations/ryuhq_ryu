@@ -73,8 +73,14 @@ describe("a built-in bot on Ryu's engine is the flagship's route, not an engine'
 		).toBe(PRESENT);
 		expect(
 			anchor(
+				"apps/core/src/agents/mod.rs",
+				'pub fn takes_ryu_engine_route(agent_id: &str) -> bool { agent_id == "ryu" || runs_on_ryu_engine(agent_id) }'
+			)
+		).toBe(PRESENT);
+		expect(
+			anchor(
 				AGENT_ROUTE_RS,
-				'agent_id.filter(|id| *id == "ryu" || crate::agents::runs_on_ryu_engine(id))'
+				"agent_id.filter(|id| crate::agents::takes_ryu_engine_route(id))"
 			)
 		).toBe(PRESENT);
 	});

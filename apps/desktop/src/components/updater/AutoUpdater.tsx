@@ -1,5 +1,6 @@
 import { type LiteralMessage, useLiteralMessages } from "@ryu/i18n/react";
 import { useEffect, useRef } from "react";
+import { withNativeFeedFallback } from "@/src/components/updater/AutoUpdater-feed.ts";
 import {
 	installUpdate,
 	isWaitingToInstall,
@@ -19,6 +20,7 @@ import {
 	shouldInstallAtLaunch,
 	UPDATE_HEARTBEAT_MS,
 } from "@/src/components/updater/app-update-cadence.ts";
+import { updateDownloadUrl } from "@/src/components/updater/app-update-download.tsx";
 import { choosePreparedUpdateAction } from "@/src/components/updater/app-update-policy.ts";
 import { useActiveNodeGetter } from "@/src/hooks/useActiveNode.ts";
 import { toTarget } from "@/src/lib/api/client.ts";
@@ -201,11 +203,7 @@ async function prepareInBackground(
 		if (ready) {
 			showPreparedUpdatePrompt(verdict, tl, options);
 		} else {
-			offerManualDownload(
-				verdict,
-				tl,
-				verdict.html_url ?? "https://ryuhq.com/download?ref=ryu-app"
-			);
+			offerManualDownload(verdict, tl, updateDownloadUrl(verdict));
 		}
 	} catch (error) {
 		if (downloadRetry !== attempt) {
@@ -294,7 +292,12 @@ async function runUpdateCheck(
 	// Core/Gateway binaries (the node selector, the Download Center,
 	// Preflight) call `checkForUpdate` without it — see
 	// `CheckForUpdateOptions.clamp`.
-	const verdict = await checkForUpdate(target, { clamp: true });
+	//
+	// A failed check (no Core running yet, as on a fresh install before
+	// onboarding) falls back to the signed native feed (`AutoUpdater-feed.ts`).
+	const verdict = await withNativeFeedFallback(
+		await checkForUpdate(target, { clamp: true })
+	);
 	if (!verdict.update_available) {
 		// Already at the ceiling their window covers, but a newer Ryu exists.
 		await notifyUpdatesWindowLapsed(verdict, tl);

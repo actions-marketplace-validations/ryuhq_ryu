@@ -272,11 +272,11 @@ export function MessagingVisual() {
 								<span className="type-caption block truncate text-foreground/75">
 									{message.channel}
 								</span>
-								<span className="type-mock-9 block truncate font-mono text-muted-foreground">
+								<span className="type-mock-9 block truncate text-muted-foreground tabular-nums">
 									{message.to}
 								</span>
 							</span>
-							<span className="type-mock-9 font-mono text-muted-foreground/70">
+							<span className="type-mock-9 text-muted-foreground/70">
 								<LiteralText text={message.state} />
 							</span>
 						</div>

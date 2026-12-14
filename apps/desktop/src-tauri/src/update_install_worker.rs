@@ -44,6 +44,20 @@ fn without_verbatim_prefix(path: &Path) -> PathBuf {
     }
 }
 
+/// The folder the installer writes Ryu to, in plain form. The running
+/// executable path is canonical (`\\?\C:\...`); handing that to NSIS stores it
+/// as the uninstall `InstallLocation`, and every later install then writes
+/// shortcuts with an empty target.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn install_dir(target_executable: &Path) -> anyhow::Result<PathBuf> {
+    use anyhow::Context;
+    Ok(without_verbatim_prefix(
+        target_executable
+            .parent()
+            .context("application has no parent")?,
+    ))
+}
+
 pub fn run(path: PathBuf) -> anyhow::Result<()> {
     use anyhow::{ensure, Context};
     let path = fs::canonicalize(path)?;
@@ -122,11 +136,7 @@ pub fn run(path: PathBuf) -> anyhow::Result<()> {
             // to the installer's default directory. Keep it unquoted and last.
             command.raw_arg(format!(
                 "/D={}",
-                record
-                    .target_executable
-                    .parent()
-                    .context("application has no parent")?
-                    .display()
+                install_dir(&record.target_executable)?.display()
             ));
             command
         } else if record.format == "msi" {
@@ -160,11 +170,7 @@ pub fn run(path: PathBuf) -> anyhow::Result<()> {
             command.raw_arg("AUTOLAUNCHAPP=\"\"");
             command.raw_arg(format!(
                 "INSTALLDIR=\"{}\"",
-                record
-                    .target_executable
-                    .parent()
-                    .context("application has no parent")?
-                    .display()
+                install_dir(&record.target_executable)?.display()
             ));
             command
         } else {
@@ -277,6 +283,33 @@ mod tests {
             "{msi_branch}"
         );
         assert!(!code.contains(concat!(".tempdir", "()")));
+    }
+
+    #[test]
+    fn the_install_dir_is_given_to_the_installer_without_a_verbatim_prefix() {
+        #[cfg(windows)]
+        assert_eq!(
+            install_dir(Path::new(
+                r"\\?\C:\Users\someone\AppData\Local\Ryu (Research Preview)\Ryu.exe"
+            ))
+            .expect("install dir"),
+            PathBuf::from(r"C:\Users\someone\AppData\Local\Ryu (Research Preview)")
+        );
+        let source = include_str!("update_install_worker.rs");
+        let code = source
+            .split(concat!("#[cfg(", "test)]"))
+            .next()
+            .expect("worker source");
+        assert_eq!(
+            code.matches("install_dir(&record.target_executable)?")
+                .count(),
+            2
+        );
+        assert!(!code.contains(concat!(
+            ".target_executable",
+            "\n",
+            "                    .parent()"
+        )));
     }
 
     #[test]

@@ -1,13 +1,13 @@
 [package]
 name = "ryu-improvement"
-version = "0.5.4"
+version = "0.5.5"
 edition = "2021"
 license = "Apache-2.0"
 description = "Core-owned durable SQLite store for Ryu recursive-improvement runs."
 repository = "https://github.com/amajorai/ryu"
 
 [dependencies]
-ryu-improvement-contracts = { path = "../improvement-contracts", version = "0.5.4" }
+ryu-improvement-contracts = { path = "../improvement-contracts", version = "0.5.5" }
 rusqlite = { version = "0.41.0", features = ["bundled"] }
 serde_json = "1"
 tokio = { version = "1", features = ["sync"] }

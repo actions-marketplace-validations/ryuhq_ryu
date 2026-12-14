@@ -16,9 +16,10 @@
 # tag* (`nightly` / `canary`) that CI force-moves each run, so
 # `/releases/download/<channel>/latest-<channel>.json` is stable forever.
 #
-# Feed shape (tauri-plugin-updater v2):
+# Feed shape (tauri-plugin-updater v2, plus Ryu's recovery declaration):
 #   { "version": "...", "pub_date": "...", "platforms": {
-#       "<os>-<arch>": { "signature": "<contents of the .sig>", "url": "..." } } }
+#       "<os>-<arch>": { "signature": "<contents of the .sig>", "url": "..." } },
+#     "ryu_recovery": { "protocol": 1, "identifier": "<bundle identifier>" } }
 #
 # The signature is the LITERAL CONTENT of the artifact's `.sig` file, which the
 # updater verifies against the pubkey baked into tauri.conf.json. This script
@@ -180,12 +181,19 @@ if [ "$found" -eq 0 ]; then
 	exit 0
 fi
 
+# `ryu_recovery` is what lets the installed app hand the install to its
+# supervised-recovery guard; without it every in-app update is refused. It is
+# derived from the bundle config, never written per release.
+recovery_json="$(node "$(dirname "${BASH_SOURCE[0]}")/update-recovery.mjs" \
+	--product "$product" --version "$version")"
+
 out="$work/$feed_name"
 jq -n \
 	--arg version "$version" \
 	--arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
 	--argjson platforms "$platforms_json" \
-	'{version: $version, pub_date: $pub_date, platforms: $platforms}' >"$out"
+	--argjson recovery "$recovery_json" \
+	'{version: $version, pub_date: $pub_date, platforms: $platforms, ryu_recovery: $recovery}' >"$out"
 
 cat "$out" >&2
 gh release upload "$release_tag" -R "$repo" "$out" --clobber

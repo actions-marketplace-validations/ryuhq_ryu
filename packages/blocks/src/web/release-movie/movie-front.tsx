@@ -173,7 +173,7 @@ export function MovieRyu() {
 	);
 }
 
-/** While Ryu is down in the hero, the header hides its own (release-movie.module.css). */
+/** While Ryu is down in the hero, the header hides its own (release-theme.module.css). */
 function markAway(node: HTMLDivElement | null) {
 	if (node) {
 		document.documentElement.dataset.releaseRyuAway = "";

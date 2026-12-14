@@ -39,45 +39,8 @@ pub struct AppUpdateState {
     operation: tokio::sync::Mutex<()>,
 }
 
-static RUNTIME_UPDATE_IN_PROGRESS: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-pub(crate) fn runtime_update_in_progress() -> bool {
-    RUNTIME_UPDATE_IN_PROGRESS.load(std::sync::atomic::Ordering::SeqCst)
-}
-
-struct RuntimeUpdateGuard {
-    release_on_drop: bool,
-}
-
-impl RuntimeUpdateGuard {
-    fn enter() -> Result<Self, AppUpdateError> {
-        RUNTIME_UPDATE_IN_PROGRESS
-            .compare_exchange(
-                false,
-                true,
-                std::sync::atomic::Ordering::SeqCst,
-                std::sync::atomic::Ordering::SeqCst,
-            )
-            .map_err(|_| AppUpdateError::new(Code::AlreadyWaiting))?;
-        Ok(Self {
-            release_on_drop: true,
-        })
-    }
-
-    fn wait_for_relaunch(&mut self) {
-        self.release_on_drop = false;
-    }
-}
-
-impl Drop for RuntimeUpdateGuard {
-    fn drop(&mut self) {
-        if self.release_on_drop {
-            RUNTIME_UPDATE_IN_PROGRESS.store(false, std::sync::atomic::Ordering::SeqCst);
-        }
-    }
-}
-
+mod runtime_guard;
+mod source;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -85,6 +48,11 @@ mod tests;
 mod update_error;
 
 use update_error::{AppUpdateError, AppUpdateErrorCode as Code, Coded};
+
+pub(crate) use runtime_guard::runtime_update_in_progress;
+use runtime_guard::RuntimeUpdateGuard;
+use source::feed_release;
+pub use source::FeedRelease;
 
 #[cfg(test)]
 use store::install_then_clear;
@@ -256,6 +224,35 @@ pub async fn clear_prepared_app_update(
     require_update_window(window.label())?;
     let _guard = state.operation.lock().await;
     cache_store(&app)?.clear()
+}
+
+/// Ask the signed feed for `source` whether a release newer than this app
+/// exists, without downloading it. The webview's quiet updater asks this when
+/// Core cannot answer, as on a fresh install before onboarding starts Core;
+/// `prepare_app_update` then downloads and verifies the artifact as usual.
+#[tauri::command]
+pub async fn check_app_update_feed(
+    window: tauri::Window,
+    app: tauri::AppHandle,
+    source: AppUpdateSource,
+) -> Result<Option<FeedRelease>, AppUpdateError> {
+    require_update_window(window.label()).coded(Code::NotMainWindow)?;
+    let updater = updater_for_source(&app, &source).coded(Code::NotConfigured)?;
+    let update = match updater.check().await {
+        Ok(Some(update)) => update,
+        Ok(None) | Err(tauri_plugin_updater::Error::ReleaseNotFound) => return Ok(None),
+        Err(error) => return Err(AppUpdateError::with_detail(Code::DownloadFailed, error)),
+    };
+    let date = update
+        .raw_json
+        .get("pub_date")
+        .and_then(serde_json::Value::as_str);
+    let notes = update.body.clone();
+    let base = crate::distribution::release_base(&app).coded(Code::NotConfigured)?;
+    let release =
+        feed_release(&update.version, notes, date, &source, &base).coded(Code::DownloadFailed)?;
+    tracing::info!(version = %release.version, "app_update feed_offers");
+    Ok(Some(release))
 }
 
 #[tauri::command]
@@ -477,78 +474,4 @@ async fn install_prepared(
     crate::tray::begin_quit();
     app.exit(0);
     Ok(Some(true))
-}
-
-impl AppUpdateSource {
-    pub(crate) fn endpoint(&self) -> Result<String, String> {
-        self.endpoint_with_base(crate::distribution::DEFAULT_RELEASE_BASE)
-    }
-
-    pub(crate) fn endpoint_for_app(&self, app: &tauri::AppHandle) -> Result<String, String> {
-        self.endpoint_for_product(
-            &crate::distribution::release_base(app)?,
-            crate::distribution::feed_stem(&app.config().identifier),
-        )
-    }
-
-    fn endpoint_with_base(&self, base: &str) -> Result<String, String> {
-        self.endpoint_for_product(base, crate::distribution::DEFAULT_FEED_STEM)
-    }
-
-    /// The feed for this source. `stem` names the product's feed family
-    /// (`latest` for Ryu, `latest-bot` for the standalone Ryu Bot build), so a
-    /// product never installs another product's bundle over itself.
-    fn endpoint_for_product(&self, base: &str, stem: &str) -> Result<String, String> {
-        match self {
-            Self::Stable => Ok(format!("{base}/latest/download/{stem}.json")),
-            Self::Channel { channel } if channel == "beta" => {
-                Ok(format!("{base}/latest/download/{stem}-beta.json"))
-            }
-            Self::Channel { channel } if matches!(channel.as_str(), "nightly" | "canary") => {
-                // Only Ryu has rolling nightly/canary trains; the standalone Bot
-                // build is published with stable releases (and beta, which
-                // tracks stable) alone. CI no longer publishes the rolling
-                // `nightly`/`canary` tags, so callers should send a `Tag` source
-                // with the build's versioned tag; this form is kept for
-                // previously persisted metadata.
-                if stem != crate::distribution::DEFAULT_FEED_STEM {
-                    return Err(format!("Ryu Bot has no {channel} builds"));
-                }
-                Ok(format!("{base}/download/{channel}/{stem}-{channel}.json"))
-            }
-            Self::Channel { channel } => Err(format!("unsupported release channel: {channel}")),
-            Self::Tag { tag, channel } => {
-                if !is_safe_url_segment(tag, |character| {
-                    character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '+' | '-')
-                }) || !matches!(channel.as_str(), "stable" | "beta" | "nightly" | "canary")
-                {
-                    return Err("invalid release tag or channel".to_string());
-                }
-                // Each nightly/canary build publishes `{stem}-{channel}.json` on
-                // its own versioned tag (the rolling tags are retired), and only
-                // Ryu ships those trains.
-                if matches!(channel.as_str(), "nightly" | "canary")
-                    && stem != crate::distribution::DEFAULT_FEED_STEM
-                {
-                    return Err(format!("Ryu Bot has no {channel} builds"));
-                }
-                let file = if channel == "stable" {
-                    format!("{stem}.json")
-                } else {
-                    format!("{stem}-{channel}.json")
-                };
-                Ok(format!("{base}/download/{tag}/{file}"))
-            }
-        }
-    }
-}
-
-fn is_safe_url_segment(segment: &str, allowed: impl Fn(char) -> bool) -> bool {
-    const MAX_SEGMENT_LEN: usize = 64;
-    !segment.is_empty()
-        && segment.len() <= MAX_SEGMENT_LEN
-        && !segment.starts_with('.')
-        && !segment.starts_with('-')
-        && !segment.contains("..")
-        && segment.chars().all(allowed)
 }

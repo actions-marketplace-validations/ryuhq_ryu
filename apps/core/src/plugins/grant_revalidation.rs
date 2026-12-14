@@ -17,6 +17,8 @@
 //! be reached changes nothing (the pass stops and retries). Compiled-in,
 //! byte-exact first-party manifests are skipped: their grants come from the
 //! reviewed pre-install seed, which the Gateway's drift tripwire already pins.
+//! A record that carries a first-party id without those proven bytes is never
+//! submitted: the Gateway would judge it as the first-party app it names.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -97,6 +99,13 @@ fn needs_revalidation(id: &str, manifests: &[PluginManifest]) -> bool {
         })
 }
 
+/// Whether `id` is spelled as a first-party app: the `@ryu/` scope or its legacy
+/// `com.ryu.` form, the two shapes the Gateway keeps owner-exclusive rows for. A
+/// scope prefix, not an app id, so it is not an `@ryu/…` id constant.
+fn claims_first_party_id(id: &str) -> bool {
+    id.starts_with("@ryu/") || id.starts_with("com.ryu.")
+}
+
 /// One pass over the enabled records, with the Gateway decision injected so the
 /// narrowing contract is testable without a network.
 pub async fn revalidate_with<V, Fut>(
@@ -121,6 +130,17 @@ where
             || record.approved_grants.is_empty()
             || !needs_revalidation(&record.id, manifests)
         {
+            continue;
+        }
+        // RB-11, rule E. A proven first-party manifest was skipped above, so this
+        // record only borrows the id. The Gateway answers for the id it is given and
+        // approves owner-exclusive grants for first-party ids, so submitting it would
+        // have the Gateway vouch for bytes Ryu never shipped.
+        if claims_first_party_id(&record.id) {
+            tracing::warn!(
+                app_id = %record.id,
+                "grant revalidation: first-party id without proven bytes; not submitted to the Gateway"
+            );
             continue;
         }
         pass.checked += 1;

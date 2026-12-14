@@ -192,7 +192,9 @@ impl PluginSecretStore {
             ttl_secs,
             issuer.not_after,
         )?;
-        let leaf_key = KeyPair::generate().map_err(pki_error)?;
+        // Named spec, not `KeyPair::generate()`: rcgen 0.14.12 moved that default
+        // from P-256 to P-384, which would silently change every issued leaf.
+        let leaf_key = generate_key(KeySpec::default())?;
         let certificate = cert_pem(
             &params
                 .signed_by(&leaf_key, &issuer.signer()?)

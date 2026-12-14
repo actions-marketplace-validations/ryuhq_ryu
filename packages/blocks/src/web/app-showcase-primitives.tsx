@@ -34,10 +34,10 @@ export function MockupWindow({
 		>
 			<div className="flex h-8 items-center gap-2 border-border border-b bg-muted/50 px-3">
 				<TrafficLights />
-				<span className="type-mock-9 min-w-0 truncate font-mono text-muted-foreground">
+				<span className="type-mock-9 min-w-0 truncate text-muted-foreground">
 					{label}
 				</span>
-				<span className="type-mock-9 ms-auto inline-flex shrink-0 items-center gap-1 font-mono text-muted-foreground">
+				<span className="type-mock-9 ms-auto inline-flex shrink-0 items-center gap-1 text-muted-foreground">
 					<span className="size-1.5 rounded-full bg-success" />
 					ready
 				</span>
@@ -105,7 +105,7 @@ export function MiniPill({
 	return (
 		<span
 			className={cn(
-				"type-mock-9 inline-flex items-center rounded-full border px-2 py-0.5 font-mono",
+				"type-mock-9 inline-flex items-center rounded-full border px-2 py-0.5",
 				active
 					? "border-primary/30 bg-primary/10 text-foreground"
 					: "border-border bg-muted/40 text-muted-foreground"

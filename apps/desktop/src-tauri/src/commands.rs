@@ -34,6 +34,7 @@ pub(crate) fn invoke_handler(
         app_update::get_app_update_download_preference,
         app_update::set_app_update_download_preference,
         app_update::get_prepared_app_update,
+        app_update::check_app_update_feed,
         app_update::prepare_app_update,
         app_update::install_prepared_app_update,
         app_update::get_active_local_run_count,

@@ -67,14 +67,8 @@ fn a_folder_an_older_source_claims_keeps_its_answer() {
             "muse",
             &[("SOUL.md", "You are.\n"), ("dreams/one.md", "A dream.\n")],
         ),
-        (
-            "mastra",
-            &[(
-                "package.json",
-                r#"{ "dependencies": { "@mastra/core": "1" } }"#,
-            )],
-        ),
-        ("langchain", &[("langgraph.json", "{}")]),
+        // Mastra and LangChain projects are no longer sources
+        // (`framework_projects_scan_as_plain_folders`), so they claim nothing.
         ("persona", &[("IDENTITY.md", "You are.\n")]),
     ];
     for (source, files) in cases {

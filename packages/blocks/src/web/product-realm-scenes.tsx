@@ -59,7 +59,7 @@ export function ProductRealmScene({ id }: { id: SceneId }) {
 		case "compute":
 			return (
 				<Scene id={id}>
-					<div className="type-caption absolute inset-0 overflow-hidden bg-muted/65 px-5 pt-6 font-mono">
+					<div className="type-caption absolute inset-0 overflow-hidden bg-muted/65 px-5 pt-6">
 						<div className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-4">
 							<span className="text-muted-foreground">workcell</span>
 							<span>GPU lane</span>
@@ -102,7 +102,7 @@ export function ProductRealmScene({ id }: { id: SceneId }) {
 								Sealed profile
 							</span>
 						</div>
-						<p className="type-compact mt-1 font-mono text-muted-foreground">
+						<p className="type-compact mt-1 text-muted-foreground">
 							profile / ops · 2 domains
 						</p>
 						<div className="type-compact mt-4 space-y-2 border-border/50 border-t pt-3">
@@ -128,14 +128,14 @@ export function ProductRealmScene({ id }: { id: SceneId }) {
 		case "box":
 			return (
 				<Scene id={id}>
-					<div className="type-compact absolute inset-0 overflow-hidden bg-muted/65 px-3 pt-4 font-mono">
+					<div className="type-compact absolute inset-0 overflow-hidden bg-muted/65 px-3 pt-4">
 						<div className="flex items-center justify-between gap-2">
-							<span>box_7f3a</span>
+							<span className="font-mono">box_7f3a</span>
 							<span className="text-realm-complete dark:text-realm-complete-dark">
 								ready
 							</span>
 						</div>
-						<div className="mt-4 bg-foreground/4 p-3 leading-5">
+						<div className="mt-4 bg-foreground/4 p-3 font-mono leading-5">
 							<p className="text-muted-foreground">
 								POST /v1/boxes/:id/commands
 							</p>
@@ -185,7 +185,7 @@ export function ProductRealmScene({ id }: { id: SceneId }) {
 		case "notify":
 			return (
 				<Scene id={id}>
-					<div className="type-compact absolute inset-0 overflow-hidden bg-muted/65 font-mono">
+					<div className="type-compact absolute inset-0 overflow-hidden bg-muted/65">
 						<div className="divide-y divide-border/45 px-4 pt-3">
 							{[
 								[
@@ -208,8 +208,12 @@ export function ProductRealmScene({ id }: { id: SceneId }) {
 								],
 							].map(([time, event, status, tone]) => (
 								<div className="flex items-center gap-2 py-3" key={event}>
-									<span className="text-muted-foreground">{time}</span>
-									<span className="min-w-0 flex-1 truncate">{event}</span>
+									<span className="font-mono text-muted-foreground">
+										{time}
+									</span>
+									<span className="min-w-0 flex-1 truncate font-mono">
+										{event}
+									</span>
 									<span className={tone}>
 										<LiteralText text={status ?? ""} />
 									</span>
@@ -222,14 +226,16 @@ export function ProductRealmScene({ id }: { id: SceneId }) {
 		case "sites":
 			return (
 				<Scene id={id}>
-					<div className="type-caption absolute inset-0 overflow-hidden bg-muted/65 px-5 pt-6 font-mono">
+					<div className="type-caption absolute inset-0 overflow-hidden bg-muted/65 px-5 pt-6">
 						<div className="grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-4">
 							<span className="text-muted-foreground">deployed</span>
 							<span>version 3</span>
 							<span className="text-muted-foreground">secret scan</span>
 							<span>passed</span>
 							<span className="text-muted-foreground">origin</span>
-							<span className="truncate">launch-notes.example.com</span>
+							<span className="truncate font-mono">
+								launch-notes.example.com
+							</span>
 						</div>
 					</div>
 				</Scene>

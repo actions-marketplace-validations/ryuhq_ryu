@@ -25,6 +25,101 @@ function afterHydration(start: () => void): () => void {
 	return () => clearTimeout(handle);
 }
 
+/** Elements React has hydrated (or created) and committed; they stay that way. */
+const reactCommitted = new WeakSet<Element>();
+
+/**
+ * React's `Hydrating` fiber flag (react-reconciler `ReactFiberFlags`). React
+ * sets it on the children of a root or Suspense boundary it starts to
+ * hydrate and clears it when that tree commits; React's own
+ * `getNearestMountedFiber` reads it the same way.
+ */
+const HYDRATING_FLAG = 4096;
+
+/** The value React stored on `element` under its `prefix$<random>` key. */
+function reactInternal(element: Element, prefix: string): unknown {
+	// React tags every DOM node it creates or hydrates with own expando keys
+	// (`__reactFiber$…`, `__reactProps$…`); `Object.keys` lists only those.
+	for (const key of Object.keys(element)) {
+		if (key.startsWith(prefix)) {
+			return Reflect.get(element, key);
+		}
+	}
+	return;
+}
+
+/**
+ * Whether `fiber` belongs to a committed tree. A hydration pass tags each DOM
+ * node as it reaches it, before the pass commits; when the boundary suspends
+ * (a client chunk still loading) React drops that pass and hydrates again
+ * later, so a tagged node can still be compared against the server HTML.
+ */
+function isCommittedFiber(fiber: unknown): boolean {
+	for (
+		let node = fiber;
+		typeof node === "object" && node !== null;
+		node = Reflect.get(node, "return")
+	) {
+		const flags = Reflect.get(node, "flags");
+		if (typeof flags === "number" && (flags & HYDRATING_FLAG) !== 0) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/** "committed" when React hydrated it, "pending" mid-hydration, else null. */
+function reactState(element: Element): "committed" | "pending" | null {
+	if (reactCommitted.has(element)) {
+		return "committed";
+	}
+	const fiber = reactInternal(element, "__reactFiber$");
+	if (fiber === undefined) {
+		return null;
+	}
+	if (!isCommittedFiber(fiber)) {
+		return "pending";
+	}
+	reactCommitted.add(element);
+	return "committed";
+}
+
+/**
+ * Whether `element` is server-rendered markup React has not hydrated yet:
+ * React tagged it during a hydration pass that has not committed, or it
+ * carries no React tag although an ancestor does and that ancestor did not
+ * set it through `dangerouslySetInnerHTML`. A Suspense boundary that streams
+ * in, or hydrates, after the page looks like this until React hydrates it,
+ * and rewriting its text first makes hydration fail (#418). Markup outside
+ * any React tree is never pending.
+ */
+export function isAwaitingHydration(element: Element): boolean {
+	const own = reactState(element);
+	if (own !== null) {
+		return own === "pending";
+	}
+	for (
+		let ancestor = element.parentElement;
+		ancestor;
+		ancestor = ancestor.parentElement
+	) {
+		const state = reactState(ancestor);
+		if (state === "pending") {
+			return true;
+		}
+		if (state === "committed") {
+			const props = reactInternal(ancestor, "__reactProps$");
+			return !(
+				typeof props === "object" &&
+				props !== null &&
+				"dangerouslySetInnerHTML" in props &&
+				props.dangerouslySetInnerHTML
+			);
+		}
+	}
+	return false;
+}
+
 /** Localization state read straight from a runtime, for non-React callers. */
 function runtimeState(runtime: I18nRuntime): DomLocalizerState {
 	return {
@@ -70,11 +165,11 @@ export function localizeDomRoot(
  * Localize raw strings left by older first-party surfaces under `root`
  * (the document by default). With `defer` (the default) the first scan waits
  * until the page is idle (at most ~200ms), so it does not rewrite
- * server-rendered text before React hydrates it. That is a best-effort guard:
- * a Suspense boundary that hydrates later can still be scanned first. A
- * client-only app has nothing to hydrate and should pass `defer={false}` to
- * avoid showing English for that first moment. Later language changes rescan
- * immediately.
+ * server-rendered text before React hydrates it, and markup of a Suspense
+ * boundary that hydrates later is held back until React has hydrated it
+ * ({@link isAwaitingHydration}). A client-only app has nothing to hydrate and
+ * should pass `defer={false}` to avoid showing English for that first moment.
+ * Later language changes rescan immediately.
  */
 export function I18nDomLocalizer({
 	defer = true,
@@ -103,6 +198,7 @@ export function I18nDomLocalizer({
 		const start = () =>
 			observeDomLocalization({
 				host: companionI18nApi(),
+				isPending: defer ? isAwaitingHydration : undefined,
 				records,
 				root,
 				state: () => stateRef.current,

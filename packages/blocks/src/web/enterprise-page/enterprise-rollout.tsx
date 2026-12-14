@@ -48,7 +48,7 @@ export function EnterpriseRollout() {
 						/>
 						<span
 							aria-hidden="true"
-							className="font-mono text-muted-foreground text-sm tabular-nums"
+							className="text-muted-foreground text-sm tabular-nums"
 						>
 							{String(index + 1).padStart(2, "0")}
 						</span>

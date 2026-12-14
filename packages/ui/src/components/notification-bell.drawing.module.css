@@ -2,8 +2,11 @@
 	transform: rotate(calc(var(--notification-bell-1-rotate) * 1deg));
 	transform-origin: var(--notification-bell-1-transform-origin);
 }
+/* The roll offset arrives as a percentage ("-300%" shows the digit 3), so it is
+   used as is. Multiplying it by 1px made the whole transform invalid and every
+   count drew the 0 tile. */
 .digitRoll {
-	transform: translateY(calc(var(--notification-bell-3-y) * 1px));
+	transform: translateY(var(--notification-bell-3-y, 0%));
 }
 .bellSize {
 	width: var(--notification-bell-4-width);

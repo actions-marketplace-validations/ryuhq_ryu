@@ -15,6 +15,7 @@ function Pass({ children }: { children?: ReactNode }) {
 mock.module("@ryu/ui/components/dropdown-menu.tsx", () => ({
 	DropdownMenu: Pass,
 	DropdownMenuContent: Pass,
+	DropdownMenuGroup: Pass,
 	DropdownMenuLabel: Pass,
 	DropdownMenuSeparator: () => null,
 	DropdownMenuTrigger: ({

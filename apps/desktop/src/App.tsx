@@ -17,6 +17,7 @@ import {
 import { BootSplash } from "./boot/boot-splash.tsx";
 import {
 	CompanionOverlay,
+	DesktopAutoUpdater,
 	DesktopNativeSync,
 	DesktopStartupChooser,
 	MediaPipOverlay,
@@ -46,6 +47,7 @@ import { PageWrapper } from "./components/layout/PageWrapper.tsx";
 import { GlobalContextMenu } from "./components/shell/GlobalContextMenu.tsx";
 import { DesktopWindowCaptionButtons } from "./components/shell/title-bar/window-caption-buttons.tsx";
 import { UpdateStartupScreen } from "./components/startup/UpdateStartupScreen.tsx";
+import { shouldRunAppUpdater } from "./components/updater/app-update-host.ts";
 import { useThemePreset } from "./hooks/useThemePreset.ts";
 import { useUpdateStartupHealth } from "./hooks/useUpdateStartupHealth.ts";
 import {
@@ -105,6 +107,7 @@ function ThemeWatcher() {
 }
 
 function MainApp({ hostSurface }: { hostSurface: AppSurface }) {
+	const { canUpdateDesktopApp } = useAppSurface();
 	const productMode = useProductMode();
 	const botProduct = productMode === "bot";
 	const standaloneApp = isRyuStandaloneApp();
@@ -269,6 +272,17 @@ function MainApp({ hostSurface }: { hostSurface: AppSurface }) {
 				    (sign-in, startup, the shell); renders nothing on macOS. */}
 				{hostSurface === "desktop" ? <DesktopWindowCaptionButtons /> : null}
 				<ThemedToaster />
+				{/* Quiet app updates on every screen, signed in or not, in any
+				    product mode (see `app-update-host.ts`). Renders nothing. */}
+				{shouldRunAppUpdater({
+					canUpdateDesktopApp,
+					startupStatus: updateStartupStatus,
+					windowLabel: WINDOW_LABEL,
+				}) ? (
+					<Suspense fallback={null}>
+						<DesktopAutoUpdater />
+					</Suspense>
+				) : null}
 				{updateStartupStatus === "ready" && <AgentationToolbar />}
 				<HostContextMenu>
 					{updateStartupStatus === "ready" ? (

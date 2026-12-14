@@ -36,6 +36,27 @@ Function RyuAdoptLegacyInstallLocation
   Pop $0
 FunctionEnd
 
+; Drops a verbatim `\\?\` (or `\\?\UNC\`) prefix from $INSTDIR. The in-app
+; updater of 0.5.4 and earlier passes /D= the canonical form of its own
+; folder, which carries that prefix. The installer would record it as the
+; install folder, and Windows shell links cannot hold such a path: the next
+; install restores it and writes Start Menu and Desktop shortcuts with an
+; empty target. Plain paths keep every later install and uninstall working.
+Function RyuPlainInstallDir
+  Push $0
+  StrCpy $0 $INSTDIR 8
+  StrCmp $0 "\\?\UNC\" 0 ryu_plain_drive
+  StrCpy $0 $INSTDIR "" 8
+  StrCpy $INSTDIR "\\$0"
+  Goto ryu_plain_done
+  ryu_plain_drive:
+  StrCpy $0 $INSTDIR 4
+  StrCmp $0 "\\?\" 0 ryu_plain_done
+  StrCpy $INSTDIR $INSTDIR "" 4
+  ryu_plain_done:
+  Pop $0
+FunctionEnd
+
 ; Installer art (scripts/installer-art/render.mjs draws it from SVG; the .svg
 ; next to each bitmap is the source). bundle.windows.nsis.sidebarImage is the
 ; welcome and finish pages' 164x314 sidebar and headerImage the 150x57 banner
@@ -105,17 +126,23 @@ FunctionEnd
 ; Interactive and passive (updater) runs: adopt the legacy folder before the
 ; reinstall and directory pages read the key, then swap in the art for the
 ; window's scale. Modern UI calls this from .onGUIInit, which runs after
-; Tauri's .onInit has set its default $INSTDIR.
+; Tauri's .onInit has set its default $INSTDIR, so a verbatim folder restored
+; from the key is made plain before the directory page shows it.
 Function RyuGuiInit
   Call RyuAdoptLegacyInstallLocation
+  Call RyuPlainInstallDir
   Call RyuInstallerArtForScale
 FunctionEnd
 !define MUI_CUSTOMFUNCTION_GUIINIT RyuGuiInit
 
 ; Silent runs (/S) have no GUI init, so adopt the folder here instead, before
 ; any file is copied. In GUI runs the key is already set and this is a no-op.
+; The folder is made plain here too because silent runs (the updater's) are
+; where a verbatim /D= arrives, and Tauri writes the key, the uninstall entry
+; and the shortcuts from $INSTDIR after this hook.
 !macro NSIS_HOOK_PREINSTALL
   Call RyuAdoptLegacyInstallLocation
+  Call RyuPlainInstallDir
   SetOutPath $INSTDIR
 !macroend
 

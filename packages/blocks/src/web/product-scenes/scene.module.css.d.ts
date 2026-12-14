@@ -1,4 +1,5 @@
 declare const styles: {
+	readonly code: string;
 	readonly flow: string;
 	readonly frame: string;
 	readonly half: string;

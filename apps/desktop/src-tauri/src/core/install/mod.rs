@@ -48,9 +48,9 @@ pub use binaries::is_managed_core_stale;
 #[cfg_attr(debug_assertions, allow(unused_imports))]
 pub use island::{ensure_island_installed, launch_island};
 #[cfg_attr(debug_assertions, allow(unused_imports))]
-pub use stack::{ensure_gateway_installed, ensure_unified_installed};
-#[cfg_attr(debug_assertions, allow(unused_imports))]
 pub(crate) use stack::has_prepared_runtime;
+#[cfg_attr(debug_assertions, allow(unused_imports))]
+pub use stack::{ensure_gateway_installed, ensure_unified_installed};
 
 #[cfg(test)]
 mod tests;

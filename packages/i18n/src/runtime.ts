@@ -95,6 +95,8 @@ export class I18nRuntime extends I18nFormatting {
 		}
 	});
 	private version = 0;
+	/** Set while {@link translateAsServer} runs. */
+	private asServer = false;
 
 	constructor(
 		packs: readonly LanguagePack[] = [],
@@ -131,9 +133,10 @@ export class I18nRuntime extends I18nFormatting {
 	 * The app overlay message for `id` in the current locale, then the official
 	 * literal catalog's. The first lookup in a locale starts loading its catalog
 	 * and publishes once it arrives, so consumers re-render translated.
+	 * `asServer` answers as the server rendered (see {@link translateAsServer}).
 	 */
-	overlayMessage(id: string): string | undefined {
-		return this.literals.overlayMessage(this.locale, id);
+	overlayMessage(id: string, asServer = this.asServer): string | undefined {
+		return this.literals.overlayMessage(this.locale, id, asServer);
 	}
 
 	/**
@@ -145,12 +148,13 @@ export class I18nRuntime extends I18nFormatting {
 	 * for a recent translated output. A capture that mixes Latin and
 	 * non-Latin letters never fits (`Release notesを選択`), while a value in
 	 * the reader's own script does (`Deleted 田中`).
+	 * `asServer` answers as the server rendered (see {@link translateAsServer}).
 	 */
-	templateMessage(text: string): string | undefined {
+	templateMessage(text: string, asServer = this.asServer): string | undefined {
 		if (isLocalizedOutput(text)) {
 			return;
 		}
-		return this.literals.templateMessage(this.locale, text);
+		return this.literals.templateMessage(this.locale, text, asServer);
 	}
 
 	getVersion = (): number => this.version;
@@ -443,6 +447,37 @@ export class I18nRuntime extends I18nFormatting {
 				? message
 				: formatMessage(message, values, this.formatLocale);
 		return translated ? this.localized(output) : output;
+	}
+
+	/**
+	 * Whether {@link translateAsServer} can answer differently from
+	 * {@link translate} in the current locale: an official literal catalog may
+	 * serve it. Never for English, so English pages hydrate with no extra pass.
+	 */
+	mayDifferFromServer(): boolean {
+		return this.literals.mayUseLiteralCatalog(this.locale);
+	}
+
+	/**
+	 * {@link translate} as a server render answers: packs and app overlays, but
+	 * no official literal catalog that arrived asynchronously. The server never
+	 * waits for that lazy chunk, so a component rendering against server HTML
+	 * (hydration) must use this, or its first render prints text the server did
+	 * not (React error #418). The React hooks switch to `translate` once the
+	 * component has hydrated.
+	 */
+	translateAsServer(
+		id: string,
+		values: MessageValuesInput = {},
+		fallback?: string
+	): string {
+		const before = this.asServer;
+		this.asServer = true;
+		try {
+			return this.translate(id, values, fallback);
+		} finally {
+			this.asServer = before;
+		}
 	}
 
 	/** Mark `output` as translated, so the DOM localizer leaves it alone. */

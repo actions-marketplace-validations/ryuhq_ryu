@@ -33,7 +33,7 @@ export function SitesMockup({ compact = false }: { compact?: boolean }) {
 				<div className="min-w-0 p-3 sm:p-4">
 					<div className="flex items-center justify-between gap-2">
 						<div className="min-w-0">
-							<p className="type-mock-8 truncate font-mono text-muted-foreground">
+							<p className="type-mock-8 truncate text-muted-foreground">
 								PROJECT / NORTHSTAR
 							</p>
 							<p className="mt-1 truncate font-heading font-medium text-xs">
@@ -49,7 +49,7 @@ export function SitesMockup({ compact = false }: { compact?: boolean }) {
 						)}
 					>
 						<div className="overflow-hidden rounded-lg border border-border bg-card">
-							<div className="type-mock-8 flex items-center justify-between border-border border-b px-2.5 py-2 font-mono text-muted-foreground">
+							<div className="type-mock-8 flex items-center justify-between border-border border-b px-2.5 py-2 text-muted-foreground">
 								<span>northstar.studio</span>
 								<MiniPill active>Draft</MiniPill>
 							</div>
@@ -142,7 +142,7 @@ export function DashboardsMockup() {
 				<div className="min-w-0 p-3 sm:p-4">
 					<div className="flex items-center justify-between gap-2">
 						<div>
-							<p className="type-mock-8 font-mono text-muted-foreground">
+							<p className="type-mock-8 text-muted-foreground">
 								BOARD / OVERVIEW
 							</p>
 							<p className="mt-1 font-heading font-medium text-xs">
@@ -162,10 +162,10 @@ export function DashboardsMockup() {
 							>
 								<p className="type-mock-8 text-muted-foreground">{label}</p>
 								<div className="mt-2 flex items-end justify-between gap-1">
-									<span className="font-mono text-base tabular-nums sm:text-lg">
+									<span className="text-base tabular-nums sm:text-lg">
 										{value}
 									</span>
-									<span className="type-mock-8 font-mono text-status-success">
+									<span className="type-mock-8 text-status-success tabular-nums">
 										{note}
 									</span>
 								</div>
@@ -174,9 +174,11 @@ export function DashboardsMockup() {
 					</div>
 					<div className="mt-2 grid gap-2 sm:grid-cols-[1.1fr_0.9fr]">
 						<div className="rounded-lg border border-border bg-card p-2.5">
-							<div className="flex items-center justify-between">
-								<span className="type-mock-9 font-medium">Run volume</span>
-								<span className="type-mock-8 font-mono text-muted-foreground">
+							<div className="flex flex-wrap items-baseline justify-between gap-x-2">
+								<span className="type-mock-9 whitespace-nowrap font-medium">
+									Run volume
+								</span>
+								<span className="type-mock-8 whitespace-nowrap text-muted-foreground tabular-nums">
 									7 days
 								</span>
 							</div>
@@ -237,19 +239,19 @@ export function VideoStudioMockup() {
 			<div className="grid min-h-[18rem] grid-rows-[1fr_6.5rem] bg-background">
 				<div className="grid min-h-0 grid-cols-[1fr_7.5rem]">
 					<div className="flex min-w-0 items-center justify-center bg-foreground/[0.04] p-3 sm:p-5">
-						<div className="relative aspect-video w-full max-w-[19rem] overflow-hidden rounded border border-border bg-muted/50">
-							<div className="type-mock-7 absolute inset-x-0 top-0 flex items-center justify-between px-2 py-1.5 font-mono text-muted-foreground">
+						<div className="@container relative aspect-video w-full max-w-[19rem] overflow-hidden rounded border border-border bg-muted/50">
+							<div className="type-mock-7 absolute inset-x-0 top-0 flex items-center justify-between px-2 py-1.5 text-muted-foreground tabular-nums">
 								<span>00:18:42</span>
 								<span>16:9</span>
 							</div>
-							<div className="absolute inset-5 flex flex-col justify-end sm:inset-7">
-								<span className="font-heading font-medium text-base leading-none sm:text-xl">
+							<div className="absolute @[16rem]:start-6 start-3 @[16rem]:end-14 end-11 @[16rem]:bottom-6 bottom-3 flex flex-col">
+								<span className="line-clamp-2 font-heading font-medium @[16rem]:text-xl text-xs @[16rem]:leading-none leading-tight">
 									Make the next cut count.
 								</span>
-								<span className="mt-2 h-1 w-16 rounded-full bg-primary" />
+								<span className="@[16rem]:mt-2 mt-1.5 h-1 @[16rem]:w-16 w-10 rounded-full bg-primary" />
 							</div>
-							<div className="absolute top-1/2 left-1/2 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-background/80">
-								<Play className="ms-0.5 size-3 fill-foreground" />
+							<div className="absolute @[16rem]:end-6 end-3 @[16rem]:bottom-6 bottom-3 flex @[16rem]:size-7 size-6 items-center justify-center rounded-full bg-background/80">
+								<Play className="ms-0.5 @[16rem]:size-3 size-2.5 fill-foreground" />
 							</div>
 						</div>
 					</div>
@@ -283,7 +285,7 @@ export function VideoStudioMockup() {
 					</div>
 				</div>
 				<div className="border-border border-t bg-muted/20 p-2.5">
-					<div className="type-mock-7 mb-1.5 flex items-center justify-between font-mono text-muted-foreground">
+					<div className="type-mock-7 mb-1.5 flex items-center justify-between text-muted-foreground tabular-nums">
 						<span>00:00</span>
 						<span>00:10</span>
 						<span>00:20</span>
@@ -292,7 +294,7 @@ export function VideoStudioMockup() {
 					</div>
 					<div className="space-y-1.5">
 						<div className="flex items-center gap-2">
-							<span className="type-mock-7 min-w-8 shrink-0 font-mono text-muted-foreground uppercase">
+							<span className="type-mock-7 min-w-8 shrink-0 text-muted-foreground uppercase">
 								{tl("Video")}
 							</span>
 							<div className="relative h-3 flex-1 overflow-hidden rounded-sm bg-foreground/[0.06]">
@@ -302,7 +304,7 @@ export function VideoStudioMockup() {
 							</div>
 						</div>
 						<div className="flex items-center gap-2">
-							<span className="type-mock-7 min-w-8 shrink-0 font-mono text-muted-foreground uppercase">
+							<span className="type-mock-7 min-w-8 shrink-0 text-muted-foreground uppercase">
 								{tl("Voice")}
 							</span>
 							<div className="relative h-3 flex-1 overflow-hidden rounded-sm bg-foreground/[0.06]">
@@ -310,7 +312,7 @@ export function VideoStudioMockup() {
 							</div>
 						</div>
 						<div className="flex items-center gap-2">
-							<span className="type-mock-7 min-w-8 shrink-0 font-mono text-muted-foreground uppercase">
+							<span className="type-mock-7 min-w-8 shrink-0 text-muted-foreground uppercase">
 								{tl("Text")}
 							</span>
 							<div className="relative h-3 flex-1 overflow-hidden rounded-sm bg-foreground/[0.06]">
@@ -346,7 +348,7 @@ export function SlidesMockup() {
 								key={number}
 							>
 								<div className="flex aspect-[4/3] items-end rounded-sm bg-muted/60 p-1">
-									<span className="type-mock-7 font-mono text-muted-foreground">
+									<span className="type-mock-7 text-muted-foreground tabular-nums">
 										{number}
 									</span>
 									<span className="ms-auto h-1 w-4 rounded-full bg-foreground/20" />
@@ -358,7 +360,7 @@ export function SlidesMockup() {
 				<div className="min-w-0 p-3 sm:p-4">
 					<div className="flex items-center justify-between gap-2">
 						<div>
-							<p className="type-mock-8 font-mono text-muted-foreground">
+							<p className="type-mock-8 text-muted-foreground">
 								PROJECT / LAUNCH-STORY
 							</p>
 							<p className="mt-1 font-heading font-medium text-xs">Frame 01</p>
@@ -369,17 +371,17 @@ export function SlidesMockup() {
 						</div>
 					</div>
 					<div className="mt-3 flex min-h-[11rem] items-center justify-center rounded-lg border border-border bg-muted/20 p-3 sm:p-5">
-						<div className="relative aspect-[4/3] w-full max-w-[19rem] overflow-hidden rounded bg-foreground p-4 text-background shadow-sm sm:p-5">
+						<div className="@container relative aspect-[4/3] w-full max-w-[19rem] overflow-hidden rounded bg-foreground p-4 text-background shadow-sm sm:p-5">
 							<div className="flex items-center justify-between">
 								<span className="type-mock-8 font-heading font-semibold tracking-(--tracking-section)">
 									NORTHSTAR
 								</span>
-								<span className="type-mock-7 font-mono text-background/55">
+								<span className="type-mock-7 text-background/55 tabular-nums">
 									01 / 04
 								</span>
 							</div>
 							<div className="absolute start-4 end-4 bottom-4 sm:start-5 sm:end-5 sm:bottom-5">
-								<p className="max-w-[11rem] font-heading font-medium text-base leading-none sm:text-xl">
+								<p className="max-w-[11rem] font-heading font-medium @[14rem]:text-xl text-sm @[14rem]:leading-none leading-tight">
 									A clearer way to start.
 								</p>
 								<div className="mt-3 flex items-center gap-1.5">
