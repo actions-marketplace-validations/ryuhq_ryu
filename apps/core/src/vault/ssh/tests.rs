@@ -137,6 +137,35 @@ fn malformed_algorithm_fields_and_trailing_data_are_rejected() {
     assert!(parse_public_key(&public_line("sk-ssh-ed25519@openssh.com", &sk_blob)).is_err());
 }
 
+#[test]
+fn rsa_public_keys_with_a_malformed_modulus_are_rejected() {
+    let rsa_blob = |modulus: &[u8]| {
+        let mut blob = Vec::new();
+        put_string(&mut blob, b"ssh-rsa");
+        put_string(&mut blob, &[1, 0, 1]);
+        put_string(&mut blob, modulus);
+        blob
+    };
+    let magnitude = [0xc5_u8; 256];
+    let well_formed = rsa_blob(&[&[0][..], &magnitude[..]].concat());
+    let (_, canonical) = parse_public_key(&public_line("ssh-rsa", &well_formed)).unwrap();
+    assert_eq!(canonical, well_formed);
+    for modulus in [
+        vec![],
+        vec![0],
+        vec![0x80],
+        vec![0, 1],
+        magnitude.to_vec(),
+        [&[0, 0][..], &magnitude[..]].concat(),
+    ] {
+        let line = public_line("ssh-rsa", &rsa_blob(&modulus));
+        assert!(
+            parse_public_key(&line).is_err(),
+            "accepted modulus {modulus:02x?}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn every_supported_key_signs_only_the_role_fields_and_rejects_trailing_bytes() {
     let store = setup().await;

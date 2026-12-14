@@ -157,7 +157,7 @@ export function ProductsIndexTable({
 				>
 					{category}
 				</h3>
-				<p className="font-mono text-muted-foreground text-xs tabular-nums">
+				<p className="text-muted-foreground text-xs tabular-nums">
 					<ProductCount count={rows.length} />
 				</p>
 			</div>

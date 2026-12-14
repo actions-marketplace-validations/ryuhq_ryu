@@ -223,7 +223,7 @@ test("the remove-sync toast is translated", async () => {
 test("a test refusal without a reason reads in the chosen language", async () => {
 	await mount("ja");
 	await until(() => text().includes("bao"), "target row");
-	await click(rowButton("openbao", 0));
+	await click(rowButton("OpenBao", 0));
 	await until(() => text().includes(JA[REFUSED_EN] ?? ""), "refusal toast");
 	expect(text()).toContain(JA[FAILED_EN] ?? "");
 	expect(text()).not.toContain(REFUSED_EN);

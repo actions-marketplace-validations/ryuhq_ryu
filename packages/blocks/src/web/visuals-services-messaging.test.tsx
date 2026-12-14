@@ -59,7 +59,7 @@ async function statesIn(locale: string): Promise<string[]> {
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	});
 	return [
-		...container.querySelectorAll(".font-mono.text-muted-foreground\\/70"),
+		...container.querySelectorAll(".type-mock-9.text-muted-foreground\\/70"),
 	].map((node) => node.textContent ?? "");
 }
 

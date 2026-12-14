@@ -7,7 +7,10 @@ const reports: { area?: string; error: unknown }[] = [];
 const crash = await import("@/src/lib/crash.ts");
 mock.module("@/src/lib/crash.ts", () => ({
 	...crash,
-	reportError: (error: unknown, context?: { tags?: Record<string, string> }) => {
+	reportError: (
+		error: unknown,
+		context?: { tags?: Record<string, string> }
+	) => {
 		reports.push({ area: context?.tags?.area, error });
 		return null;
 	},
@@ -37,10 +40,12 @@ function refused(status: number) {
 
 test("a failed alert or recharge load is reported while the cards keep their defaults", async () => {
 	reports.length = 0;
-	refusals.set("GET /api/credits/alert", 503);
-	refusals.set("GET /api/credits/autotopup", 503);
+	// A 500 explains nothing. A 503 would not do here: `credits.ts` reads it as
+	// "billing is not configured", a refusal the deployment explains.
+	refusals.set("GET /api/credits/alert", 500);
+	refusals.set("GET /api/credits/autotopup", 500);
 	await mount();
-	await until(() => refused(503), "card loads were not refused");
+	await until(() => refused(500), "card loads were not refused");
 	await until(() => billingReports().length >= 2, "load failures not reported");
 
 	expect([...new Set(billingReports())]).toEqual([

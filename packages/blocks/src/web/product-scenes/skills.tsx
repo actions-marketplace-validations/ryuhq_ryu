@@ -62,7 +62,7 @@ export function SkillsScene() {
 				/>
 				<circle className={styles.fold} cx={22} cy={17} r={3.4} />
 				<path className={styles.fold} d="M24.6 19.6 L27 22" />
-				<Label anchor="start" x={32} y={18}>
+				<Label anchor="start" code x={32} y={18}>
 					skills.sh
 				</Label>
 			</g>
@@ -83,7 +83,7 @@ export function SkillsScene() {
 			<g className={styles.fan} style={fan(0)}>
 				<g className={styles.lift}>
 					<Sheet />
-					<Label anchor="start" x={DOC_X + 6} y={DOC_Y + 16}>
+					<Label anchor="start" code x={DOC_X + 6} y={DOC_Y + 16}>
 						SKILL.md
 					</Label>
 					{BODY.map((bar, index) => (
@@ -113,7 +113,7 @@ export function SkillsScene() {
 				x={86}
 				y={134}
 			/>
-			<Label muted x={148} y={149}>
+			<Label code muted x={148} y={149}>
 				skills/
 			</Label>
 		</SceneCanvas>

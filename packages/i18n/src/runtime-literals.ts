@@ -24,12 +24,20 @@ export type MessageOverlays = Readonly<
  * and script. Catalogs load on the first lookup in a locale; `onLoaded` hears
  * the key of a catalog that arrived asynchronously, so the runtime can
  * publish when it is the one being shown.
+ *
+ * A lookup `asServer` answers as a server render does: without catalogs that
+ * arrived asynchronously. The server never waits for them (its first lookup
+ * only starts the load, and later parts of the same render may or may not see
+ * it), so a hydrating client render that used one would print text the server
+ * HTML does not have (React error #418).
  */
 export class RuntimeLiteralCatalogs {
 	/** Overlay messages by language-and-script key, then message id. */
 	private overlays = new Map<string, Map<string, string>>();
 	/** Official literal catalogs by language-and-script key; null while loading. */
 	private readonly catalogs = new Map<string, Map<string, string> | null>();
+	/** Keys whose catalog arrived after its first lookup (a lazy chunk). */
+	private readonly lateKeys = new Set<string>();
 	/** Simple-argument templates of each loaded literal catalog, built lazily. */
 	private readonly templates = new Map<string, LiteralTemplateIndex>();
 	private readonly onLoaded: (key: string) => void;
@@ -69,17 +77,44 @@ export class RuntimeLiteralCatalogs {
 		);
 	}
 
-	/** The overlay message for `id` in `locale`, then the literal catalog's. */
-	overlayMessage(locale: string, id: string): string | undefined {
-		const key = localeLanguageAndScript(locale);
+	/**
+	 * Whether lookups in `locale` may reach an official literal catalog, which
+	 * can arrive asynchronously. False for English and for a locale no
+	 * official catalog covers: there `asServer` changes nothing.
+	 */
+	mayUseLiteralCatalog(locale: string): boolean {
 		return (
-			this.overlays.get(key)?.get(id) ??
-			this.literalCatalogMessage(locale, key, id)
+			literalCatalogLoader() !== null &&
+			locale !== DEFAULT_LOCALE &&
+			officialCatalogLocale(locale) !== null
 		);
 	}
 
-	/** `text` through the literal catalog's templates, if one matches. */
-	templateMessage(locale: string, text: string): string | undefined {
+	/**
+	 * The overlay message for `id` in `locale`, then the literal catalog's.
+	 * `asServer` leaves out a catalog that arrived asynchronously.
+	 */
+	overlayMessage(
+		locale: string,
+		id: string,
+		asServer = false
+	): string | undefined {
+		const key = localeLanguageAndScript(locale);
+		return (
+			this.overlays.get(key)?.get(id) ??
+			this.literalCatalogMessage(locale, key, id, asServer)
+		);
+	}
+
+	/**
+	 * `text` through the literal catalog's templates, if one matches.
+	 * `asServer` leaves out a catalog that arrived asynchronously.
+	 */
+	templateMessage(
+		locale: string,
+		text: string,
+		asServer = false
+	): string | undefined {
 		const loader = literalCatalogLoader();
 		if (loader === null || locale === DEFAULT_LOCALE) {
 			return;
@@ -88,13 +123,17 @@ export class RuntimeLiteralCatalogs {
 		if (!this.catalogs.has(key)) {
 			this.load(locale, key, loader);
 		}
+		if (asServer && this.lateKeys.has(key)) {
+			return;
+		}
 		return this.templates.get(key)?.match(text, locale);
 	}
 
 	private literalCatalogMessage(
 		locale: string,
 		key: string,
-		id: string
+		id: string,
+		asServer: boolean
 	): string | undefined {
 		const loader = literalCatalogLoader();
 		if (loader === null || locale === DEFAULT_LOCALE) {
@@ -103,6 +142,9 @@ export class RuntimeLiteralCatalogs {
 		const catalog = this.catalogs.get(key);
 		if (catalog === undefined) {
 			return this.load(locale, key, loader)?.get(id);
+		}
+		if (asServer && this.lateKeys.has(key)) {
+			return;
 		}
 		return catalog?.get(id);
 	}
@@ -126,6 +168,7 @@ export class RuntimeLiteralCatalogs {
 			return catalog;
 		}
 		this.catalogs.set(key, null);
+		this.lateKeys.add(key);
 		result
 			.then((catalog) => {
 				this.catalogs.set(key, indexLiteralCatalog(catalog ?? {}));

@@ -36,7 +36,7 @@ function CardBody({
 }) {
 	return (
 		<>
-			<span className="flex items-center justify-between font-mono text-muted-foreground text-xs tabular-nums">
+			<span className="flex items-center justify-between text-muted-foreground text-xs tabular-nums">
 				<span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
 				{item.href ? (
 					<LinkArrow className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground group-hover:rtl:-translate-x-0.5" />

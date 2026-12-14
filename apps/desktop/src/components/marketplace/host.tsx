@@ -134,6 +134,10 @@ export function DesktopMarketplaceHost({ children }: { children: ReactNode }) {
 			...desktopMarketplaceHost,
 			guardPurchase: <T,>(action: () => Promise<T>) =>
 				stepUp.guard("billing", action),
+			// The desktop has no in-app payouts view, so the Sell tab mints a
+			// hosted onboarding link, which the server gates on this step-up.
+			guardPayout: <T,>(action: () => Promise<T>) =>
+				stepUp.guard("billing.payout", action),
 			purchaseDialog: stepUp.dialog,
 		}),
 		[stepUp.dialog, stepUp.guard]

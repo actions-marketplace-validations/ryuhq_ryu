@@ -45,7 +45,14 @@ pub fn install() {
 #[cfg(test)]
 #[ctor::ctor]
 fn install_for_tests() {
-    if std::env::var_os("RYU_DIR").is_none() {
+    // The test binary re-executed as the agent sandbox runner or probe
+    // replaces or exits its process before any test runs, so it never
+    // removes a data folder made here.
+    let as_sandbox_runner = std::env::args().any(|arg| {
+        arg == crate::agent_sandbox::AGENT_SANDBOX_RUNNER_ARG
+            || arg == crate::agent_sandbox::AGENT_SANDBOX_PROBE_ARG
+    });
+    if !as_sandbox_runner && std::env::var_os("RYU_DIR").is_none() {
         let dir = test_data_dir();
         let _ = std::fs::remove_dir_all(&dir);
         if std::fs::create_dir_all(&dir).is_ok() {

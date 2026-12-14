@@ -10,15 +10,19 @@ import type {
  * the stub's exports; split out so each file stays small.
  *
  * None of these ship yet. "Available today" lists only what a visitor can do
- * now; "Planned" rows describe what the docs say the surface will do (the
- * Island page "describes the companion as it will work once it ships"; the
- * roadmap lists Mobile and Hardware as "in flight" and "not release
- * commitments", and each item quotes the page that describes it). Availability
- * rows are therefore "planned" everywhere. Devices has no "Not planned" column.
+ * now; "Planned" rows describe what the surface will do. Island's docs page
+ * left the docs site with the other unshipped surfaces (98cff06261), so its
+ * items quote the Island companion's own code and the Desktop settings that
+ * configure it; the roadmap lists Mobile and Hardware as "in flight" and "not
+ * release commitments", and each of their items quotes the page that describes
+ * it. Availability rows are therefore "planned" everywhere. Devices has no
+ * "Not planned" column.
  */
 
 const DOCS = "apps/fumadocs/content/docs";
-const ISLAND_DOC = `${DOCS}/surfaces/island.mdx`;
+const ISLAND_APP = "apps/island";
+const ISLAND_PLACEMENT_SETTINGS =
+	"apps/desktop/src/components/settings/IslandSettings-placement-sections.tsx";
 const MOBILE_DOC = `${DOCS}/mobile/index.mdx`;
 const MOBILE_LAYOUT_DOC = `${DOCS}/mobile/devices-and-layout.mdx`;
 const ROADMAP_DOC = `${DOCS}/roadmap/index.mdx`;
@@ -28,7 +32,7 @@ const DEVICES_CATALOG =
 	"packages/blocks/src/web/data/catalog/desktop-devices.tsx";
 
 /** The catalog FAQ line every coming-soon surface answers "Can I use it?" with. */
-const EARLY_ACCESS_FAQ: ProductSource = {
+export const EARLY_ACCESS_FAQ: ProductSource = {
 	path: DEVICES_CATALOG,
 	quote: "Join early access to hear when it ships.",
 };
@@ -46,9 +50,8 @@ const ISLAND_AVAILABILITY: readonly ProductAvailabilityRow[] = [
 		state: "planned",
 		note: "Notch mode can attach it to the camera notch on a supported Mac.",
 		source: {
-			path: ISLAND_DOC,
-			quote:
-				"Notch mode attaches the companion to the camera notch on a supported Mac.",
+			path: ISLAND_PLACEMENT_SETTINGS,
+			quote: "Attach Island to the camera notch on supported Macs.",
 		},
 	},
 	{
@@ -56,17 +59,18 @@ const ISLAND_AVAILABILITY: readonly ProductAvailabilityRow[] = [
 		state: "planned",
 		note: "Hide on fullscreen apps works on Windows only.",
 		source: {
-			path: ISLAND_DOC,
-			quote: "**Hide on fullscreen apps** is available on Windows only.",
+			path: ISLAND_PLACEMENT_SETTINGS,
+			quote:
+				"Hide on fullscreen keeps the island out of immersive content (videos, games, presentations) and is Windows-only for now.",
 		},
 	},
 	{
 		platform: "Linux",
 		state: "planned",
-		note: "The Translucent background needs an X11 compositor.",
+		note: "Packaged as an AppImage or a .deb.",
 		source: {
-			path: ISLAND_DOC,
-			quote: "On Linux, Translucent needs an X11 compositor",
+			path: `${ISLAND_APP}/electron-builder.yml`,
+			quote: "target: - AppImage - deb",
 		},
 	},
 ];
@@ -77,34 +81,27 @@ export const ISLAND_PROFILE: ProductProfile = {
 			label: "Connects to",
 			value: "The same Core as Ryu Desktop",
 			source: {
-				path: ISLAND_DOC,
+				path: `${DOCS}/core/index.mdx`,
 				quote:
-					"It talks to the same Core as the desktop app, so it shares your conversations, agents, and Gateway routing.",
+					"Desktop, CLI, Island, Extension, and Mobile clients all use Core's HTTP API.",
 			},
 		},
 		{
 			label: "Screen context",
 			value: "Off until you turn it on",
 			source: {
-				path: ISLAND_DOC,
-				quote: "Screen context and proactive suggestions start off",
+				path: `${ISLAND_APP}/src/shared/consent.ts`,
+				quote:
+					"Default consent: chat on, screen context + proactive unanswered (`null` = ask).",
 			},
 		},
 		{
 			label: "Read-back voice",
 			value: "Kokoro 82M, on by default",
 			source: {
-				path: ISLAND_DOC,
-				quote: "It is on by default, uses Kokoro 82M",
-			},
-		},
-		{
-			label: "Settings",
-			value: "Gateway settings, Apps, Island",
-			source: {
-				path: ISLAND_DOC,
+				path: `${ISLAND_APP}/src/shared/tts.ts`,
 				quote:
-					"its node-scoped settings are under **Gateway settings → Apps → Island**",
+					"Default: speak replies on, Kokoro 82M, the engine's default voice.",
 			},
 		},
 	],
@@ -115,36 +112,32 @@ export const ISLAND_PROFILE: ProductProfile = {
 				source: EARLY_ACCESS_FAQ,
 			},
 			{
-				text: "Read how the companion will work, ahead of its release.",
-				source: {
-					path: ISLAND_DOC,
-					quote:
-						"This page describes the companion as it will work once it ships.",
-				},
+				text: "Book a demo",
+				source: { path: DEVICES_CATALOG, quote: "secondaryCta: BOOK_DEMO," },
 			},
 		],
 		planned: [
 			{
 				text: "An optional app you install from the Store.",
 				source: {
-					path: ISLAND_DOC,
+					path: `${ISLAND_APP}/manifest.json`,
 					quote:
-						"Once it ships, you install it from the Store; it is not installed automatically.",
+						"Not available in this release, so it is hidden from the store until Island ships.",
 				},
 			},
 			{
-				text: "System-wide dictation that types speech into the app you are using.",
+				text: "Screen context is read on your device; suggestions use a local model by default.",
 				source: {
-					path: ISLAND_DOC,
-					quote: "types speech into the focused app",
+					path: `${ISLAND_APP}/README.md`,
+					quote:
+						"Local-model proactive suggestions driven by Shadow context loops",
 				},
 			},
 			{
 				text: "Generated screens: an agent's interactive answer in a floating window.",
 				source: {
-					path: ISLAND_DOC,
-					quote:
-						"**Generated screens** show an agent's interactive answer in a floating window.",
+					path: `${ISLAND_APP}/src/shared/screen-surface.ts`,
+					quote: "Contract for the on-screen generative UI window.",
 				},
 			},
 		],
@@ -156,22 +149,11 @@ export const ISLAND_PROFILE: ProductProfile = {
 					quote: "No. Every model call goes to your own Ryu server",
 				},
 			},
-			{
-				text: "Installing itself. Island is never added automatically.",
-				source: {
-					path: ISLAND_DOC,
-					quote: "it is not installed automatically",
-				},
-			},
 		],
 	},
 	availability: ISLAND_AVAILABILITY,
 	docs: [
-		{
-			label: "Island",
-			path: "/docs/surfaces/island",
-			description: "Settings, privacy, voice, and generated screens.",
-		},
+		{ label: "Core", path: "/docs/core" },
 		{ label: "Built-in tools", path: "/docs/core/built-in-tools" },
 		{ label: "Surfaces", path: "/docs/surfaces" },
 	],

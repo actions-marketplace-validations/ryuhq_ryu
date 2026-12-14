@@ -1,6 +1,6 @@
 {
   "name": "@ryuhq/github-action",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "GitHub Action for running Ryu Core agents, teams, workflows, tools, and eval gates",
   "type": "module",
   "main": "./dist/index.cjs",

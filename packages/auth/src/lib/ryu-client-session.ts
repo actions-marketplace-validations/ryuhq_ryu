@@ -24,6 +24,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import {
 	type DeviceLimitContext,
 	deviceLimitBeforeHooks,
+	settleDeviceLimitSession,
 	stampDeviceLimitSession,
 } from "./device-limit-plugin.ts";
 import { DEVICE_SURFACE_FIELD } from "./device-limits.ts";
@@ -170,6 +171,13 @@ export function ryuClientSessionPlugin(): BetterAuthPlugin {
 									clientId
 								);
 								return { data };
+							},
+							// Withdraws a session a concurrent sign-in pushed over the cap.
+							after: async (session, context) => {
+								await settleDeviceLimitSession(
+									session,
+									context as DeviceLimitContext | null
+								);
 							},
 						},
 					},

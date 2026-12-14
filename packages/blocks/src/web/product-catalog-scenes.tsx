@@ -78,22 +78,6 @@ function StatusRows({
 	);
 }
 
-function MonoScene({
-	children,
-	id,
-}: {
-	children: ReactNode;
-	id: CatalogSceneId;
-}) {
-	return (
-		<Scene id={id}>
-			<div className="type-caption absolute inset-0 overflow-hidden bg-muted/65 px-5 pt-5 font-mono">
-				{children}
-			</div>
-		</Scene>
-	);
-}
-
 export function ProductCatalogScene({ id }: { id: CatalogSceneId }) {
 	switch (id) {
 		case "desktop":
@@ -151,16 +135,18 @@ export function ProductCatalogScene({ id }: { id: CatalogSceneId }) {
 			);
 		case "red-team":
 			return (
-				<MonoScene id={id}>
-					<StatusRows
-						rows={[
-							["Injection and leaks", "Probed", COMPLETE],
-							["Tool abuse", "Probed", COMPLETE],
-							["Harmful output", "Running", PROGRESS],
-						]}
-					/>
-					<Marker>Tune your Gateway from results</Marker>
-				</MonoScene>
+				<Scene id={id}>
+					<div className="type-caption absolute inset-0 overflow-hidden bg-muted/65 px-5 pt-5">
+						<StatusRows
+							rows={[
+								["Injection and leaks", "Probed", COMPLETE],
+								["Tool abuse", "Probed", COMPLETE],
+								["Harmful output", "Running", PROGRESS],
+							]}
+						/>
+						<Marker>Tune your Gateway from results</Marker>
+					</div>
+				</Scene>
 			);
 		default:
 			return null;

@@ -1,6 +1,7 @@
 /*
  * The shared look of the homepage product scenes: one canvas size, one label
- * size, hairline wires and chips, and one accent token. Base rules are the
+ * size, hairline wires and chips, and one accent token. Labels use the site
+ * font; `.code` is for real code and file names only. Base rules are the
  * still. Motion is attached only inside the no-preference block below and only
  * while `Stage` marks the card in view, and every keyframe animates transform
  * or opacity alone.
@@ -14,7 +15,7 @@
 
 .svg {
 	overflow: visible;
-	font-family: var(--font-mono, ui-monospace, monospace);
+	font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
 }
 
 .label {
@@ -25,6 +26,10 @@
 
 .muted {
 	fill: var(--muted-foreground);
+}
+
+.code {
+	font-family: var(--font-mono, ui-monospace, monospace);
 }
 
 .wire {

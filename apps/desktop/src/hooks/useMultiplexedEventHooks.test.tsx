@@ -119,6 +119,11 @@ const { useMonitorAlertsStream } = await import("./useMonitorAlertsStream.ts");
 const { useDesktopNotificationsStream } = await import(
 	"./useDesktopNotificationsStream.ts"
 );
+const { TabsContext } = await import("@/src/contexts/TabsContext.tsx");
+
+// A notification's Open button opens its link in a tab, so the notification
+// stream reads the tabs context.
+const tabs = { openTab: mock() };
 
 function Harness() {
 	useApprovalEvents();
@@ -139,7 +144,9 @@ describe("multiplexed event hook lifecycle", () => {
 		await act(async () => {
 			root.render(
 				<QueryClientProvider client={queryClient}>
-					<Harness />
+					<TabsContext.Provider value={tabs as never}>
+						<Harness />
+					</TabsContext.Provider>
 				</QueryClientProvider>
 			);
 			await Promise.resolve();

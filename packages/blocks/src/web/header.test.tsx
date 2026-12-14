@@ -247,6 +247,58 @@ test("portal header orders account, organization, and utilities", () => {
 	expect(html).not.toContain("Research Preview");
 });
 
+test("portal phone menu button sits in the top row, not alone on a second row", () => {
+	const html = renderToStaticMarkup(
+		createElement(Header, {
+			links: [{ to: "/console/billing", label: "Billing" }],
+			orgSlot: createElement("span", null, "Acme"),
+			portalUtilityMenu: createElement("span", null, "Help"),
+			variant: "portal",
+		})
+	);
+	const menu = html.indexOf('data-slot="portal-mobile-navigation"');
+	const linksRow = html.indexOf('aria-label="Workspace navigation"');
+
+	expect(menu).toBeGreaterThan(html.indexOf("Help"));
+	// The button renders before the md+ link row, inside the top row.
+	expect(menu).toBeLessThan(linksRow);
+	// Below md the link row is gone entirely, so no empty band is left.
+	const linksRowClass =
+		html.match(
+			/<div class="([^"]*)"><nav aria-label="Workspace navigation"/
+		)?.[1] ?? "";
+	expect(linksRowClass.split(" ")).toEqual(
+		expect.arrayContaining(["hidden", "md:flex"])
+	);
+	// With a utility menu present, that menu takes the push to the end.
+	expect(html).toMatch(
+		/<div class="md:hidden" data-slot="portal-mobile-navigation"/
+	);
+});
+
+test("portal phone menu button pushes itself to the end without a utility menu", () => {
+	const html = renderToStaticMarkup(
+		createElement(Header, {
+			links: [{ to: "/console/billing", label: "Billing" }],
+			variant: "portal",
+		})
+	);
+	expect(html).toMatch(
+		/<div class="md:hidden ms-auto" data-slot="portal-mobile-navigation"/
+	);
+});
+
+test("portal context tabs leave no phone menu button", () => {
+	const html = renderToStaticMarkup(
+		createElement(Header, {
+			links: [{ to: "/console/billing", label: "Billing" }],
+			portalContextNav: createElement("span", null, "Tabs"),
+			variant: "portal",
+		})
+	);
+	expect(html).not.toContain('data-slot="portal-mobile-navigation"');
+});
+
 test("portal inverse header renders the inverted shell", () => {
 	const html = renderToStaticMarkup(
 		createElement(Header, {
@@ -284,4 +336,21 @@ test("the release theme swaps the outline logo for the painted Ryu mark", async 
 	expect(renderToStaticMarkup(createElement(Header))).not.toContain(
 		"data-release-mark"
 	);
+});
+
+test("a header link is current on its own page and the pages under it, never on look-alikes or external links", async () => {
+	const { externalLinkTarget, isHeaderLinkActive } = await import(
+		"./header-links.ts"
+	);
+	const consoleLink = { to: "/console", label: "Console" };
+	expect(isHeaderLinkActive("/console", consoleLink)).toBe(true);
+	expect(isHeaderLinkActive("/console/billing", consoleLink)).toBe(true);
+	expect(isHeaderLinkActive("/consoles", consoleLink)).toBe(false);
+	const docs = { to: "/docs", label: "Docs", external: true };
+	expect(isHeaderLinkActive("/docs", docs)).toBe(false);
+	expect(externalLinkTarget(docs)).toEqual({
+		rel: "noopener noreferrer",
+		target: "_blank",
+	});
+	expect(externalLinkTarget({ ...docs, sameTab: true })).toEqual({});
 });

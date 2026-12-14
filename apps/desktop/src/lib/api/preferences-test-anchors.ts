@@ -138,7 +138,7 @@ export const CONTEXT_WINDOW_RS =
 // Core's MCP catalog and the skills tool both re-export it from there.
 export const TOOL_REGISTRY_RS = "crates/core/tool-registry/src/lib.rs";
 export const DIARIZATION_RS = "crates/core/diarization/src/lib.rs";
-export const MEETINGS_API_RS = "apps-store/meetings/backend/src/api.rs";
+export const MEETINGS_API_RS = "apps-store/meetings/backend/src/api/mod.rs";
 export const DIARIZATION_PIPELINE_PY =
 	"apps-store/meetings/sidecar/ryu_diarize/pipeline.py";
 

@@ -2,6 +2,7 @@
 
 import {
 	createContext,
+	useCallback,
 	useContext,
 	useMemo,
 	useSyncExternalStore,
@@ -24,6 +25,7 @@ export interface I18nContextValue {
 export const I18nContext = createContext<I18nContextValue | null>(null);
 const NOOP_SUBSCRIBE = () => () => undefined;
 const ZERO_VERSION = () => 0;
+const RENDERED_ON_CLIENT = () => true;
 
 export function useI18n() {
 	const runtime = useContext(I18nContext);
@@ -52,6 +54,25 @@ function useI18nValue(context: I18nContextValue | null) {
 	// subscription may not have observed the original emit, but the provider's
 	// context value still carries the current version and forces a fresh snapshot.
 	const version = Math.max(externalVersion, context?.version ?? 0);
+	// False on the server and while this component hydrates, true on any other
+	// client render. Until then copy resolves as the server did (no official
+	// literal catalog that arrived later), so the hydrating render prints the
+	// server HTML's text even when the catalog chunk landed first, as it often
+	// does for a boundary that hydrates late; React then re-renders this
+	// component once with the full catalog. Without it, every page requested in
+	// a language with a lazy catalog (de, ja, ...) failed hydration (#418).
+	// Where no catalog can apply (English) both answers agree, so the server
+	// snapshot is already true and hydration needs no second pass.
+	const serverSnapshot = useCallback(
+		() => !runtime?.mayDifferFromServer(),
+		[runtime]
+	);
+	const hydrated = useSyncExternalStore(
+		NOOP_SUBSCRIBE,
+		RENDERED_ON_CLIENT,
+		serverSnapshot
+	);
+	const asServer = !hydrated;
 	return useMemo(
 		() =>
 			runtime && hostMethods
@@ -67,7 +88,7 @@ function useI18nValue(context: I18nContextValue | null) {
 						formatUnit: runtime.formatUnit.bind(runtime),
 						getSnapshot: hostMethods.getSnapshot,
 						hasOverlayMessage: (id: string) =>
-							runtime.overlayMessage(id) !== undefined,
+							runtime.overlayMessage(id, asServer) !== undefined,
 						locale: runtime.locale,
 						selectedPack: runtime.selectedPack,
 						selectedPackId: runtime.selectedPackId,
@@ -76,12 +97,15 @@ function useI18nValue(context: I18nContextValue | null) {
 						snapshot: runtime.getSnapshot(),
 						subscribe: hostMethods.subscribe,
 						t: (id: string, values?: MessageValuesInput, fallback?: string) =>
-							runtime.translate(id, values, fallback),
-						templateMessage: (text: string) => runtime.templateMessage(text),
+							asServer
+								? runtime.translateAsServer(id, values, fallback)
+								: runtime.translate(id, values, fallback),
+						templateMessage: (text: string) =>
+							runtime.templateMessage(text, asServer),
 						version,
 					}
 				: null,
-		[context?.version, externalVersion, hostMethods, runtime, version]
+		[asServer, context?.version, externalVersion, hostMethods, runtime, version]
 	);
 }
 

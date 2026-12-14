@@ -11,6 +11,11 @@ import {
 	BUSY_POLL_MS,
 	installGate,
 } from "@/src/components/updater/app-update-cadence.ts";
+import {
+	openUpdateDownload,
+	updateDownloadUrl,
+	updateFailureDescription,
+} from "@/src/components/updater/app-update-download.tsx";
 import { updateErrorSentence } from "@/src/components/updater/app-update-error.ts";
 import { APP_UPDATE_INSTALL_ACTION } from "@/src/components/updater/app-update-policy.ts";
 import {
@@ -98,11 +103,7 @@ export async function prepareAndPrompt(
 		return;
 	}
 	if (isEligibleForAppUpdate(verdict)) {
-		offerManualDownload(
-			verdict,
-			tl,
-			verdict.html_url ?? "https://ryuhq.com/download?ref=ryu-app"
-		);
+		offerManualDownload(verdict, tl, updateDownloadUrl(verdict));
 	}
 }
 
@@ -112,12 +113,17 @@ export function showPreparationFailure<TError>(
 	options: AppUpdateOptions | undefined,
 	error: TError
 ): void {
-	sileo.error({
+	toast.error({
+		// A ReactNode body needs its own slot (see `updateToastId`).
+		id: `ryu-app-update-download-error-${verdict.latest}`,
 		title: "Update download failed",
-		description: updateErrorSentence(
-			error,
-			tl,
-			tl("Check your connection and try again.")
+		description: updateFailureDescription(
+			updateErrorSentence(
+				error,
+				tl,
+				tl("Check your connection and try again.")
+			),
+			updateDownloadUrl(verdict)
 		),
 		duration: null,
 		button: {
@@ -129,10 +135,6 @@ export function showPreparationFailure<TError>(
 			},
 		},
 	});
-}
-
-function openDownloads(url: string) {
-	window.open(url, "_blank", "noopener");
 }
 
 /**
@@ -152,7 +154,7 @@ export function offerManualDownload(
 		button: {
 			title: "Open downloads",
 			onClick: () => {
-				openDownloads(downloadsUrl);
+				openUpdateDownload(downloadsUrl);
 			},
 		},
 	});
@@ -260,8 +262,7 @@ export async function installUpdate(
 		installFailureToastId = undefined;
 	}
 
-	const downloadsUrl =
-		verdict.html_url ?? "https://ryuhq.com/download?ref=ryu-app";
+	const downloadsUrl = updateDownloadUrl(verdict);
 	let progressId: ReturnType<typeof sileo.info> | undefined;
 	try {
 		// An unreadable prepared artifact counts as none: the install below
@@ -337,10 +338,15 @@ export async function installUpdate(
 			// retry needs a fresh ID so the older dismissal cannot remove it.
 			id: `ryu-app-update-install-error-${++installFailureToastSequence}`,
 			title: "Update failed",
-			description: updateErrorSentence(
-				error,
-				tl,
-				tl("Ryu couldn't install the update. Try again.")
+			// Retry keeps the button; the body links the same version's release
+			// page, so no failure leaves the user without a way to update.
+			description: updateFailureDescription(
+				updateErrorSentence(
+					error,
+					tl,
+					tl("Ryu couldn't install the update. Try again.")
+				),
+				downloadsUrl
 			),
 			duration: null,
 			button: {

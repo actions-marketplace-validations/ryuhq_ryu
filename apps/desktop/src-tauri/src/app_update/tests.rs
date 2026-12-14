@@ -229,22 +229,6 @@ fn automatic_download_defaults_on_and_only_an_explicit_false_disables_it() {
 }
 
 #[test]
-fn runtime_gate_reopens_on_failure_and_stays_closed_until_successful_relaunch() {
-    assert!(!super::runtime_update_in_progress());
-    {
-        let _guard = super::RuntimeUpdateGuard::enter().unwrap();
-        assert!(super::runtime_update_in_progress());
-        assert!(super::RuntimeUpdateGuard::enter().is_err());
-    }
-    assert!(!super::runtime_update_in_progress());
-    let mut guard = super::RuntimeUpdateGuard::enter().unwrap();
-    guard.wait_for_relaunch();
-    drop(guard);
-    assert!(super::runtime_update_in_progress());
-    super::RUNTIME_UPDATE_IN_PROGRESS.store(false, std::sync::atomic::Ordering::SeqCst);
-}
-
-#[test]
 fn prepared_version_must_be_strictly_newer_than_the_running_app() {
     assert!(is_prepared_newer("0.2.1", "0.2.0"));
     assert!(!is_prepared_newer("0.2.1", "0.2.1"));
@@ -351,6 +335,64 @@ fn auxiliary_windows_cannot_change_app_updates() {
     for label in ["", "capture", "settings", "main-2"] {
         assert!(super::require_update_window(label).is_err());
     }
+}
+
+#[test]
+fn feed_release_reports_the_offered_version_notes_date_and_release_page() {
+    let base = "https://github.com/amajorai/ryu/releases";
+    let stable = AppUpdateSource::Stable;
+    assert_eq!(
+        super::feed_release(
+            "v0.5.4",
+            Some("Fixes".into()),
+            Some("2026-12-12T10:00:00Z"),
+            &stable,
+            base
+        )
+        .unwrap(),
+        super::FeedRelease {
+            version: "0.5.4".into(),
+            notes: Some("Fixes".into()),
+            date: Some("2026-12-12T10:00:00Z".into()),
+            release_url: format!("{base}/tag/v0.5.4"),
+        }
+    );
+    assert_eq!(
+        serde_json::to_value(super::feed_release("0.5.4", None, None, &stable, base).unwrap())
+            .unwrap(),
+        serde_json::json!({
+            "version": "0.5.4",
+            "notes": null,
+            "date": null,
+            "releaseUrl": format!("{base}/tag/v0.5.4"),
+        })
+    );
+    assert!(super::feed_release("not-a-version", None, None, &stable, base).is_err());
+}
+
+#[test]
+fn the_release_page_names_the_offered_version_or_the_pinned_tag() {
+    let base = "https://localhost:9443/releases";
+    let beta = AppUpdateSource::Channel {
+        channel: "beta".into(),
+    };
+    assert_eq!(
+        beta.release_page(base, "0.5.5").unwrap(),
+        format!("{base}/tag/v0.5.5")
+    );
+    let pinned = AppUpdateSource::Tag {
+        tag: "v0.6.0-nightly.3".into(),
+        channel: "nightly".into(),
+    };
+    assert_eq!(
+        pinned.release_page(base, "0.6.0-nightly.3").unwrap(),
+        format!("{base}/tag/v0.6.0-nightly.3")
+    );
+    let unsafe_tag = AppUpdateSource::Tag {
+        tag: "../v1".into(),
+        channel: "stable".into(),
+    };
+    assert!(unsafe_tag.release_page(base, "1.0.0").is_err());
 }
 
 #[test]

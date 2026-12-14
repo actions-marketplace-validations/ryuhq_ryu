@@ -71,6 +71,7 @@
       "!crates/sdk/napi/index.d.ts",
       "!apps/desktop/e2e/harness/*.html",
       "!apps/desktop/src/lib/desktop-licenses.generated.ts",
+      "!packages/ryu-protocol/src/generated",
       "!apps/desktop/e2e/harness/media-proof-dist",
       "!apps/fumadocs",
       "!apps/raycast",

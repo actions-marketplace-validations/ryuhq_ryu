@@ -38,7 +38,7 @@ export function ProductArchitectureFlow({
 					>
 						<span
 							aria-hidden="true"
-							className="flex size-7 items-center justify-center rounded-full bg-background font-mono text-muted-foreground text-xs tabular-nums"
+							className="flex size-7 items-center justify-center rounded-full bg-background text-muted-foreground text-xs tabular-nums"
 						>
 							{index + 1}
 						</span>

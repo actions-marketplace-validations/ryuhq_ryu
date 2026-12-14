@@ -103,7 +103,7 @@ export function LayoutContent({
 	const activeNode = useActiveNode();
 	const { canSwitchToConsole } = useConsoleAccess(activeNode);
 	const osAccess = useProductModeStore((state) => state.osAccess);
-	const { canUpdateDesktopApp, surface } = useAppSurface();
+	const { surface } = useAppSurface();
 	const { activeConversationId, conversations, loadMessages } =
 		useChatHistoryContext();
 
@@ -464,7 +464,6 @@ export function LayoutContent({
 				{!osProduct && (
 					<ShellBannerOverlay
 						botProduct={botProduct}
-						canUpdateDesktopApp={canUpdateDesktopApp}
 						reconnectRetryState={reconnectRetryState}
 						titleBarClearsContent={titleBarClearsContent}
 					/>

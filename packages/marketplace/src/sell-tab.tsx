@@ -78,17 +78,28 @@ export function payoutButtonLabel(
 /**
  * Open payout setup: the host's own payouts view when it has one, otherwise a
  * fresh Stripe-hosted onboarding link opened externally.
+ *
+ * The server gates minting that link behind the `billing.payout` step-up, so a
+ * host that supplies `guardPayout` runs `onboard` behind its "confirm it's you"
+ * prompt. A dismissed prompt resolves `"dismissed"`: nothing was minted or
+ * opened. The in-app payouts view guards its own calls.
  */
 export async function startSellerPayouts(input: {
+	guardPayout?: <T>(action: () => Promise<T>) => Promise<T | null>;
 	onboard: () => Promise<string>;
 	openExternal: (url: string) => Promise<void> | void;
 	openSellerPayouts?: () => Promise<void> | void;
-}): Promise<"in-app" | "hosted"> {
+}): Promise<"in-app" | "hosted" | "dismissed"> {
 	if (input.openSellerPayouts) {
 		await input.openSellerPayouts();
 		return "in-app";
 	}
-	const url = await input.onboard();
+	const url = input.guardPayout
+		? await input.guardPayout(input.onboard)
+		: await input.onboard();
+	if (url === null) {
+		return "dismissed";
+	}
 	await input.openExternal(url);
 	return "hosted";
 }
@@ -198,6 +209,7 @@ export function SellTab({
 	layout?: "page" | "settings";
 } = {}) {
 	const {
+		guardPayout,
 		openExternal,
 		openOrganization,
 		openSellerPayouts,
@@ -212,11 +224,12 @@ export function SellTab({
 	const handleOnboard = useCallback(async () => {
 		try {
 			const path = await startSellerPayouts({
+				guardPayout,
 				onboard,
 				openExternal,
 				openSellerPayouts,
 			});
-			if (path === "in-app") {
+			if (path !== "hosted") {
 				return;
 			}
 			sileo.success({
@@ -229,7 +242,7 @@ export function SellTab({
 				e instanceof Error ? e.message : "Could not start onboarding.";
 			sileo.error({ title: message });
 		}
-	}, [onboard, openExternal, openSellerPayouts]);
+	}, [guardPayout, onboard, openExternal, openSellerPayouts]);
 
 	if (!authed) {
 		return (

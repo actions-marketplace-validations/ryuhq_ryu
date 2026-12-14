@@ -53,13 +53,18 @@ export function SdkScene() {
 				x={8}
 				y={12}
 			/>
-			<Label anchor="start" muted x={LINE_X} y={28}>
+			<Label anchor="start" code muted x={LINE_X} y={28}>
 				agent.ts
 			</Label>
 			<line className={styles.rule} x1={8} x2={148} y1={40} y2={40} />
 			{LINES.map((line, index) => (
 				<g className={LINE_CLASSES[index]} key={line.text}>
-					<Label anchor="start" x={LINE_X + line.indent} y={58 + index * 20}>
+					<Label
+						anchor="start"
+						code
+						x={LINE_X + line.indent}
+						y={58 + index * 20}
+					>
 						{line.text}
 					</Label>
 				</g>

@@ -85,6 +85,17 @@ pub use masks::*;
 pub use relay::*;
 pub use runner::*;
 
+/// Let the unit-test binary act as the runner and the sandbox probe, as the
+/// shipping Core binary does from `main`. Spawns under test re-execute
+/// `current_exe()` (the libtest harness), which would otherwise reject the
+/// marker argument, so confined spawns and the probe could not be tested.
+/// Runs before libtest's `main`, while the process is still single-threaded.
+#[cfg(test)]
+#[ctor::ctor]
+fn act_as_runner_in_tests() {
+    run_if_requested();
+}
+
 /// Marker argument used when the Ryu Core binary is acting as the child runner.
 pub const AGENT_SANDBOX_RUNNER_ARG: &str = "--ryu-agent-sandbox-runner";
 

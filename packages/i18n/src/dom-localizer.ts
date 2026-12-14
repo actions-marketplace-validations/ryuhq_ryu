@@ -58,6 +58,14 @@ export function createDomLocalizerRecords(): DomLocalizerRecords {
 export interface DomLocalizerOptions {
 	/** Companion host translator; when present every literal is a candidate. */
 	host?: CompanionI18nApi | null;
+	/**
+	 * Whether `element` is server-rendered markup its framework has not
+	 * hydrated yet (a Suspense boundary that streamed in late). The localizer
+	 * leaves it untouched, since hydration compares it with the client render,
+	 * and translates it once this turns false (or after
+	 * {@link DOM_LOCALIZER_HOLD_LIMIT_MS}).
+	 */
+	isPending?: ((element: Element) => boolean) | undefined;
 	records?: DomLocalizerRecords;
 	/** Node to scan and observe (an element, document or shadow root).
 	 * Defaults to `document.documentElement`. */
@@ -68,6 +76,10 @@ export interface DomLocalizerOptions {
 }
 
 type Apply = (output: string) => void;
+
+/** How long markup may stay pending before it is translated anyway. */
+export const DOM_LOCALIZER_HOLD_LIMIT_MS = 10_000;
+const HOLD_RETRY_MS = 100;
 
 function resolveRoot(root: Node | null | undefined): Node | null {
 	if (root === undefined) {
@@ -118,6 +130,11 @@ export function observeDomLocalization(
 	let disposed = false;
 	let scanQueued = false;
 	const pendingRoots = new Set<Node>();
+	// Pending (not yet hydrated) elements held back, with when each was first
+	// seen; released ones are translated even if still pending.
+	const held = new Map<Element, number>();
+	const released = new WeakSet<Element>();
+	let holdTimer: ReturnType<typeof setTimeout> | null = null;
 	const remote: RemoteTranslator | null = options.host
 		? createRemoteTranslator(options.host, () => queueScan())
 		: null;
@@ -269,6 +286,57 @@ export function observeDomLocalization(
 		);
 	};
 
+	const isReleased = (element: Element) => {
+		for (
+			let current: Element | null = element;
+			current;
+			current = current.parentElement
+		) {
+			if (released.has(current)) {
+				return true;
+			}
+		}
+		return false;
+	};
+
+	/** Hold `element` back while it awaits hydration; true when held. */
+	const holdBack = (element: Element): boolean => {
+		const isPending = options.isPending;
+		if (!(isPending?.(element) && !isReleased(element))) {
+			return false;
+		}
+		if (!held.has(element)) {
+			held.set(element, Date.now());
+		}
+		holdTimer ??= setTimeout(retryHeld, HOLD_RETRY_MS);
+		return true;
+	};
+
+	function retryHeld() {
+		holdTimer = null;
+		if (disposed) {
+			return;
+		}
+		const now = Date.now();
+		for (const [element, since] of held) {
+			if (!observedRoot.contains(element)) {
+				held.delete(element);
+				continue;
+			}
+			const expired = now - since >= DOM_LOCALIZER_HOLD_LIMIT_MS;
+			if (expired || !options.isPending?.(element)) {
+				held.delete(element);
+				if (expired) {
+					released.add(element);
+				}
+				queueScan(element);
+			}
+		}
+		if (held.size > 0) {
+			holdTimer = setTimeout(retryHeld, HOLD_RETRY_MS);
+		}
+	}
+
 	const scan = (scanRoot: Node) => {
 		const walker = ownerDocument.createTreeWalker(scanRoot, 4);
 		let node = scanRoot.nodeType === 3 ? scanRoot : walker.nextNode();
@@ -276,13 +344,13 @@ export function observeDomLocalization(
 			// SAFETY: scanRoot is included only at TEXT_NODE; the SHOW_TEXT walker yields only Text nodes.
 			const textNode = node as Text;
 			const parent = textNode.parentElement;
-			if (parent && !shouldSkipDomElement(parent)) {
+			if (parent && !shouldSkipDomElement(parent) && !holdBack(parent)) {
 				translateText(textNode, parent);
 			}
 			node = walker.nextNode();
 		}
 		for (const element of queryElements(scanRoot)) {
-			if (!shouldSkipDomElement(element)) {
+			if (!(shouldSkipDomElement(element) || holdBack(element))) {
 				for (const attribute of DOM_TRANSLATABLE_ATTRIBUTES) {
 					translateAttribute(element, attribute);
 				}
@@ -344,6 +412,10 @@ export function observeDomLocalization(
 	return () => {
 		disposed = true;
 		pendingRoots.clear();
+		held.clear();
+		if (holdTimer !== null) {
+			clearTimeout(holdTimer);
+		}
 		observer.disconnect();
 		remote?.dispose();
 	};

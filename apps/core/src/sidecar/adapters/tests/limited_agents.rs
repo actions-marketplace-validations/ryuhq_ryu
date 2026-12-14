@@ -142,6 +142,15 @@ fn limited_direct_codex_gets_a_scoped_bearer() {
     crate::agent_routing::set_from_json("{}");
     crate::codex_config::set_enabled("");
 
+    // Direct Codex runs from Ryu's safety home, which carries the
+    // recoverable-delete rules. On a host without a Trash command (`gio` or
+    // `trash-put`) that home cannot be written, so both routes fail closed.
+    if crate::codex_config::verified_trash_command().is_err() {
+        assert!(route.is_none(), "Codex must fail closed without a Trash command");
+        assert!(unlimited.is_none(), "Codex must fail closed without a Trash command");
+        return;
+    }
+
     let env_value = |spawn: &str, name: &str| -> Option<String> {
         let value: serde_json::Value = serde_json::from_str(spawn).ok()?;
         value["env"]

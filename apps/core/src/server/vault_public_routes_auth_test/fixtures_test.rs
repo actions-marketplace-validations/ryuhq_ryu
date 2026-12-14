@@ -229,8 +229,8 @@ impl Fixture {
         let AuthMethod::AppRole { role_id } = identity.auth else {
             panic!("an AppRole identity");
         };
-        let signing_key = rcgen::KeyPair::generate().unwrap();
-        let other_key = rcgen::KeyPair::generate().unwrap();
+        let signing_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
+        let other_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
         let jwt_identity = format!("pubauth-jwt-{tag}");
         store
             .machine_create(

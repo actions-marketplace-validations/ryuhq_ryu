@@ -124,6 +124,17 @@ function Reader() {
 	return null;
 }
 
+/**
+ * Let answers that arrive after an `act` scope reach the screen. React holds
+ * the work of an async `act` until its callback ends, so a read that starts
+ * on that flush answers outside it; a second scope renders the answer.
+ */
+async function letAnswersRender(): Promise<void> {
+	await act(async () => {
+		await Bun.sleep(20);
+	});
+}
+
 /** Render the hook over `list` and let its first reads come back. */
 async function mount(list: TestNode[]): Promise<void> {
 	nodes = list;
@@ -133,8 +144,8 @@ async function mount(list: TestNode[]): Promise<void> {
 				<Reader />
 			</QueryClientProvider>
 		);
-		await Bun.sleep(20);
 	});
+	await letAnswersRender();
 }
 
 /** Run `work` and let the run, its state changes and the reread settle. */
@@ -143,6 +154,7 @@ async function settle(work: () => Promise<unknown>): Promise<void> {
 		await work();
 		await Bun.sleep(20);
 	});
+	await letAnswersRender();
 }
 
 const stateOf = (name: string) =>

@@ -175,6 +175,80 @@ describe("startSellerPayouts", () => {
 		]);
 	});
 
+	test("a host payout guard runs onboarding behind its step-up", async () => {
+		const calls: string[] = [];
+		const path = await startSellerPayouts({
+			guardPayout: async (action) => {
+				calls.push("step-up");
+				return await action();
+			},
+			onboard: () => {
+				calls.push("onboard");
+				return Promise.resolve("https://connect.stripe.test/setup");
+			},
+			openExternal: (url) => {
+				calls.push(`external:${url}`);
+			},
+		});
+		expect(path).toBe("hosted");
+		expect(calls).toEqual([
+			"step-up",
+			"onboard",
+			"external:https://connect.stripe.test/setup",
+		]);
+	});
+
+	test("a dismissed step-up mints and opens nothing", async () => {
+		const calls: string[] = [];
+		const path = await startSellerPayouts({
+			guardPayout: () => {
+				calls.push("step-up");
+				return Promise.resolve(null);
+			},
+			onboard: () => {
+				calls.push("onboard");
+				return Promise.resolve("https://connect.stripe.test/setup");
+			},
+			openExternal: (url) => {
+				calls.push(`external:${url}`);
+			},
+		});
+		expect(path).toBe("dismissed");
+		expect(calls).toEqual(["step-up"]);
+	});
+
+	test("the in-app payouts view is opened without the host payout guard", async () => {
+		const calls: string[] = [];
+		const path = await startSellerPayouts({
+			guardPayout: async (action) => {
+				calls.push("step-up");
+				return await action();
+			},
+			onboard: () => {
+				calls.push("onboard");
+				return Promise.resolve("https://connect.stripe.test/setup");
+			},
+			openExternal: (url) => {
+				calls.push(`external:${url}`);
+			},
+			openSellerPayouts: () => {
+				calls.push("in-app");
+			},
+		});
+		expect(path).toBe("in-app");
+		expect(calls).toEqual(["in-app"]);
+	});
+
+	test("an onboarding failure behind the guard surfaces to the caller", async () => {
+		await expect(
+			startSellerPayouts({
+				guardPayout: (action) => action(),
+				onboard: () => Promise.reject(new Error("admin only")),
+				openExternal: () => undefined,
+			})
+		).rejects.toThrow("admin only");
+	});
+
 	test("an onboarding failure surfaces to the caller", async () => {
 		await expect(
 			startSellerPayouts({

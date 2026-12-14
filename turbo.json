@@ -10,7 +10,10 @@
     "DATABASE_URL",
     "ADMIN_EMAILS",
     "RYU_PLATFORM_ADMIN_USER_IDS",
-    "RYU_FEATURE_FLAGS"
+    "RYU_FEATURE_FLAGS",
+    "RUSTUP_HOME",
+    "RUSTUP_TOOLCHAIN",
+    "CARGO_HOME"
   ],
   "tasks": {
     "build": {
@@ -26,7 +29,8 @@
     },
     "test": {
       "dependsOn": ["^test"],
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**"],
+      "passThroughEnv": ["RYU_TEST_MONGO_URL"]
     },
     "dev": {
       "cache": false,

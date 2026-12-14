@@ -16,7 +16,7 @@ export const sectionItemTitleClass =
 
 /** A mono chip for kinds, states and paths: text first, never colour alone. */
 export const sectionChipClass =
-	"inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 font-mono text-muted-foreground text-xs";
+	"inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-muted-foreground text-xs";
 
 /**
  * A tinted card. Public pages separate flat content by spacing and tone, not

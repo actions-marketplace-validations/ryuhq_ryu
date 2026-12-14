@@ -174,12 +174,6 @@ div.ryu {
 	border-radius: 1rem;
 }
 
-/* The header's Ryu is away while it is down in the hero (movie-front.tsx). */
-/* biome-ignore lint/correctness/noUnknownPseudoClass: :global is CSS Modules syntax; the selector targets attributes set outside this module */
-:global(html[data-release-ryu-away] [data-site-header] [data-release-mark]) {
-	opacity: 0;
-}
-
 .gauge {
 	position: absolute;
 	bottom: 1rem;

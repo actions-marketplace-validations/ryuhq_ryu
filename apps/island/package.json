@@ -1,7 +1,7 @@
 {
   "name": "island",
   "private": true,
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Ryu Island, the always-on-top companion overlay for Ryu",
   "type": "module",
   "main": "out/main/index.js",

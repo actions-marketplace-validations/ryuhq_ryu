@@ -87,7 +87,10 @@ fn generate(alg: IdentitySigningAlgorithm) -> Result<NewKey> {
     let failed = |error: &dyn std::fmt::Display| anyhow!("generating identity key: {error}");
     match alg {
         IdentitySigningAlgorithm::ES256 => {
-            let key = KeyPair::generate().map_err(|error| failed(&error))?;
+            // ES256 is P-256 by definition; rcgen 0.14.12's bare `generate()`
+            // returns P-384, so the curve is named rather than defaulted.
+            let key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256)
+                .map_err(|error| failed(&error))?;
             let raw = key.public_key_raw();
             if raw.len() != 65 || raw[0] != 0x04 {
                 return Err(anyhow!("unexpected identity public key encoding"));

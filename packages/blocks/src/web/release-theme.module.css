@@ -306,6 +306,12 @@
 	transform: translate(-50%, 0);
 }
 
+/* The header's Ryu is away while it is down in the hero (movie-front.tsx). */
+/* biome-ignore lint/correctness/noUnknownPseudoClass: :global is CSS Modules syntax; the selector targets attributes set outside this module */
+:global(html[data-release-ryu-away] [data-site-header]) .mark {
+	opacity: 0;
+}
+
 /* The film's cel meteor (tools/ryu-pdoom-gauge-film `?layer=meteor`): six
    flicker frames stacked in one image, played on twos. Each frame shows it
    heading right, its head 78.5% across and halfway down. It is placed by its

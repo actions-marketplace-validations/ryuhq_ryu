@@ -49,7 +49,7 @@ function FilterButton({
 			<span>{label}</span>
 			<span
 				className={cn(
-					"font-mono text-xs tabular-nums",
+					"text-xs tabular-nums",
 					pressed ? "text-background/70" : "text-muted-foreground"
 				)}
 			>
@@ -125,7 +125,7 @@ export function ProductsIndexTabs({
 			</div>
 			<p
 				aria-live="polite"
-				className="mt-3 font-mono text-muted-foreground text-xs"
+				className="mt-3 text-muted-foreground text-xs tabular-nums"
 				data-products-index-status=""
 				id={statusId}
 			>

@@ -132,11 +132,15 @@ export function SceneCanvas({
 	);
 }
 
-/** An 11-unit mono label, centred on (x, y) unless anchored otherwise. */
+/**
+ * An 11-unit label, centred on (x, y) unless anchored otherwise. It uses the
+ * site font; `code` is for real code and file names, which keep the code font.
+ */
 export function Label({
 	anchor = "middle",
 	children,
 	className,
+	code = false,
 	muted = false,
 	x,
 	y,
@@ -144,13 +148,19 @@ export function Label({
 	anchor?: "start" | "middle" | "end";
 	children: ReactNode;
 	className?: string;
+	code?: boolean;
 	muted?: boolean;
 	x: number;
 	y: number;
 }) {
 	return (
 		<text
-			className={join(kit.label, muted && kit.muted, className)}
+			className={join(
+				kit.label,
+				muted && kit.muted,
+				code && kit.code,
+				className
+			)}
 			dominantBaseline="central"
 			textAnchor={anchor}
 			x={x}

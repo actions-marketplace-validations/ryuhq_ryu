@@ -99,7 +99,7 @@ fn client_pki(cn: &str) -> ClientPki {
         .push(rcgen::DnType::CommonName, "compat CA");
     let ca_cert = ca_params.self_signed(&ca_key).unwrap();
     let issuer = rcgen::Issuer::new(ca_params, ca_key);
-    let leaf_key = rcgen::KeyPair::generate().unwrap();
+    let leaf_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
     let mut leaf_params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
     leaf_params
         .distinguished_name
