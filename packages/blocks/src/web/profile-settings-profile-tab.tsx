@@ -164,7 +164,7 @@ export function ProfileTabPanel({
 						<div className="flex flex-wrap items-center gap-3 pt-1">
 							<a
 								className={buttonVariants({ size: "sm", variant: "outline" })}
-								href="https://github.com/amajorai/ryu"
+								href="https://github.com/ryuhq/ryu"
 								rel="noopener noreferrer"
 								target="_blank"
 							>

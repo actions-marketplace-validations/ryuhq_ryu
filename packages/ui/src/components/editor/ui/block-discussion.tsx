@@ -13,7 +13,7 @@ import {
 	PopoverAnchor,
 	PopoverContent,
 	PopoverTrigger,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { useBlockDiscussionItems } from "@ryu/ui/lib/block-discussion-index.ts";
 import {
 	MessageSquareTextIcon,

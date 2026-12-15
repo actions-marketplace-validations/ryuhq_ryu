@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/amajorai/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; @ryu/blocks
+# <img src="https://raw.githubusercontent.com/ryuhq/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; @ryu/blocks
 
 > Composed, surface-specific UI sections built on the design system. Part of [Ryu](../../README.md).
 

@@ -35,6 +35,7 @@ mock.module("@/src/lib/api/shared-files.ts", () => ({
 const { ChatFilesButton, ChatFilesPanel } = await import(
 	"./ChatFilesButton.tsx"
 );
+const { MobileLayoutContext } = await import("@ryu/ui/hooks/use-mobile.ts");
 
 const target: ApiTarget = {
 	url: "http://node.test",
@@ -161,4 +162,35 @@ describe("ChatFilesButton", () => {
 		expect(readMessages).toHaveBeenCalledTimes(1);
 		expect(document.body.textContent).toContain("brief.pdf");
 	});
+
+	for (const [phone, side] of [
+		[true, "bottom"],
+		[false, "right"],
+	] as const) {
+		test(`opens as a ${side} sheet when phone layout is ${phone}`, async () => {
+			await render(
+				<MobileLayoutContext.Provider value={phone}>
+					<ChatFilesButton
+						conversationId="c1"
+						readContext={() => ({})}
+						readMessages={() => messages}
+						target={target}
+					/>
+				</MobileLayoutContext.Provider>
+			);
+			const button = container.querySelector(
+				'[data-testid="chat-files-button"]'
+			);
+			await act(async () => {
+				button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+				await Promise.resolve();
+			});
+			const sheet = document.body.querySelector(
+				'[data-testid="chat-files-sheet"]'
+			);
+			expect(sheet?.getAttribute("data-side")).toBe(side);
+			// The full-width side sheet class would stretch a bottom drawer.
+			expect(sheet?.className.includes("sm:max-w-md")).toBe(!phone);
+		});
+	}
 });

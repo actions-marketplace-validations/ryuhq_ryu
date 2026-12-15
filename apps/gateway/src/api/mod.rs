@@ -5,6 +5,7 @@ pub mod budget;
 pub mod channel_pairing;
 pub mod chat;
 pub mod compat;
+pub mod compat_count;
 pub mod config;
 pub mod doctor;
 pub mod egress_posture;
@@ -118,7 +119,14 @@ pub fn router(state: SharedState) -> Router {
         // Anthropic Messages inbound (protocol-compat): lets Claude Code and other
         // Anthropic-dialect clients point their base_url here and get the governed
         // pipeline. Also reachable at /v1/messages with any client.
-        .route("/v1/messages", post(compat::anthropic_messages))
+        .route(
+            "/v1/messages",
+            post(compat::anthropic_messages).layer(compat_count::body_limit()),
+        )
+        .route(
+            "/v1/messages/count_tokens",
+            post(compat_count::count_tokens).layer(compat_count::body_limit()),
+        )
         // Google Gemini inbound (protocol-compat): generateContent + streaming.
         // The model + operation suffix share ONE path segment
         // (`gemini-2.0-flash:generateContent`), so a single `:spec` capture
@@ -737,6 +745,10 @@ mod route_tests {
         assert!(
             route_accepts_post(&app, "/v1/messages").await,
             "POST /v1/messages must route to the Anthropic compat handler"
+        );
+        assert!(
+            route_accepts_post(&app, "/v1/messages/count_tokens").await,
+            "POST /v1/messages/count_tokens must route to the token counter Claude Code calls"
         );
         // Gemini: the model + operation suffix share one path segment.
         assert!(

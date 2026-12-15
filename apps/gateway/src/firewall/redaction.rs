@@ -3,7 +3,9 @@
 use std::borrow::Cow;
 
 use regex::Regex;
-use ryu_gw_firewall::{ascii_boundaries_agree, is_credit_card_number, is_public_ipv4};
+use ryu_gw_firewall::{
+    ascii_boundaries_agree, is_credit_card_number, is_personal_email, is_public_ipv4,
+};
 
 use super::FirewallScanner;
 
@@ -98,12 +100,13 @@ impl FirewallScanner {
             let patterns = self.pii_patterns.iter().zip(&self.pii_placeholders);
             for (((name, original), placeholder), twin) in patterns.zip(&self.pii_twins) {
                 let re = pick(original, twin, agree);
-                // The separator-tolerant / range-based kinds redact only genuine
-                // matches (Luhn-valid cards, public IPs) so Sanitize does not
-                // scrub arbitrary long digit runs or benign private/subnet IPs.
+                // The validated kinds redact only genuine matches (Luhn-valid
+                // cards, public IPs, personal emails) so Sanitize does not scrub
+                // arbitrary digit runs, private IPs or no-reply addresses.
                 let next = match name.as_str() {
                     "credit_card" => splice_valid(re, &result, placeholder, is_credit_card_number),
                     "ipv4" => splice_valid(re, &result, placeholder, is_public_ipv4),
+                    "email" => splice_valid(re, &result, placeholder, is_personal_email),
                     _ => owned(re.replace_all(&result, placeholder.as_str())),
                 };
                 if let Some(next) = next {

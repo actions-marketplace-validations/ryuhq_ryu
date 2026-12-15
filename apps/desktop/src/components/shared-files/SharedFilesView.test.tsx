@@ -152,6 +152,32 @@ describe("SharedFilesView states", () => {
 		expect(container.textContent).toContain("No files yet");
 	});
 
+	test("a failed first load next to files on screen says so and retries", () => {
+		const retry = mock(() => undefined);
+		const loadMore = mock(() => undefined);
+		render(
+			<SharedFilesView
+				handlers={handlers()}
+				result={result({
+					error: "you cannot open conversation 'c1'",
+					files: [file({ id: "a" })],
+					loadMore,
+					retry,
+					status: "error",
+				})}
+				showChat={false}
+			/>
+		);
+		expect(container.textContent).toContain("Couldn't load more files.");
+		expect(container.textContent).not.toContain("Update Ryu");
+		const button = [...container.querySelectorAll("button")].find(
+			(element) => element.textContent === "Retry"
+		);
+		click(button);
+		expect(retry).toHaveBeenCalledTimes(1);
+		expect(loadMore).toHaveBeenCalledTimes(0);
+	});
+
 	test("files from the messages on screen are labelled", () => {
 		render(
 			<SharedFilesView

@@ -11,7 +11,8 @@ use super::curated::curated_patterns;
 use super::{DetectionKind, FirewallMatch};
 use crate::config::{CustomPatternKind, FirewallConfig, FirewallPolicy};
 use ryu_gw_firewall::{
-    is_credit_card_number, is_protective_instruction_clause, is_public_ipv4, normalize_for_scan,
+    is_credit_card_number, is_personal_email, is_protective_instruction_clause, is_public_ipv4,
+    normalize_for_scan,
 };
 
 /// Compiled-size ceiling for a caller-supplied custom pattern, in bytes of DFA
@@ -278,15 +279,16 @@ impl FirewallScanner {
         kind: DetectionKind,
     ) -> Option<FirewallMatch> {
         for (name, re) in patterns {
-            // A few PII kinds are separator-tolerant / range-based and need a
-            // post-match validator to keep precision (Luhn for cards, public-range
-            // for IPv4); the rest are a plain presence check.
+            // A few PII kinds need a post-match validator to keep precision (Luhn
+            // for cards, public-range for IPv4, a person behind an email); the
+            // rest are a plain presence check.
             let found = hays.iter().any(|hay| match name.as_str() {
                 "instruction_override" => re
                     .find_iter(hay)
                     .any(|matched| !is_protective_instruction_clause(hay, matched.start())),
                 "credit_card" => re.find_iter(hay).any(|m| is_credit_card_number(m.as_str())),
                 "ipv4" => re.find_iter(hay).any(|m| is_public_ipv4(m.as_str())),
+                "email" => re.find_iter(hay).any(|m| is_personal_email(m.as_str())),
                 _ => re.is_match(hay),
             });
             if found {

@@ -15,7 +15,7 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import { BracesIcon, Check, CheckIcon, CopyIcon } from "lucide-react";
 import { NodeApi, type TCodeBlockElement, type TCodeSyntaxLeaf } from "platejs";

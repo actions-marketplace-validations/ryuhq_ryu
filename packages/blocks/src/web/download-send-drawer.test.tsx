@@ -120,7 +120,13 @@ test("on a phone, Download opens the send-to-yourself drawer instead of the inst
 			["See all download options", "/download"],
 		]);
 		// Focus moves into the modal, onto the first way to send the link,
-		// instead of staying on the hidden trigger.
+		// instead of staying on the hidden trigger. It moves after the open
+		// commits, so wait for it.
+		await settle(
+			() =>
+				document.activeElement instanceof HTMLElement &&
+				document.activeElement.dataset.shareTarget !== undefined
+		);
 		expect(
 			(document.activeElement as HTMLElement | null)?.dataset.shareTarget
 		).toBe("whatsapp");

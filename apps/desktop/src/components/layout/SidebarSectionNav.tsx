@@ -70,6 +70,16 @@ export function SidebarSectionNav({
 			className="absolute start-0 top-1/2 z-30 flex -translate-y-1/2 items-center pe-3"
 			onMouseEnter={() => setOpen(true)}
 			onMouseLeave={() => setOpen(false)}
+			// Touch has no hover: a tap on the sliver (or the open panel's
+			// background) toggles it. A tap on a section row scrolls and closes.
+			onPointerUp={(event) => {
+				if (
+					event.pointerType !== "mouse" &&
+					!(event.target instanceof Element && event.target.closest("button"))
+				) {
+					setOpen((current) => !current);
+				}
+			}}
 		>
 			<motion.div
 				animate={{
@@ -101,7 +111,17 @@ export function SidebarSectionNav({
 						<button
 							className="truncate rounded-lg px-2 py-1 text-start text-muted-foreground text-xs transition-colors hover:bg-accent hover:text-foreground"
 							key={item.key}
-							onClick={() => scrollToSection(item.key)}
+							onClick={(event) => {
+								scrollToSection(item.key);
+								// A mouse leaves to close; a touch has no leave.
+								if (
+									event.nativeEvent instanceof PointerEvent &&
+									event.nativeEvent.pointerType !== "mouse" &&
+									event.nativeEvent.pointerType !== ""
+								) {
+									setOpen(false);
+								}
+							}}
 							type="button"
 						>
 							{item.label}

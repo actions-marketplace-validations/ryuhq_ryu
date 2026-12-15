@@ -29,6 +29,8 @@ pub mod aa;
 pub mod capabilities;
 pub mod device;
 pub mod gguf;
+pub mod gguf_safety;
+mod gguf_template_scan;
 pub mod insight;
 pub mod installed;
 pub mod llmfit;

@@ -77,6 +77,41 @@ function FileMeta({
 	);
 }
 
+/**
+ * A tile's meta in two lines: who (and where) cut short as one line, then the
+ * date. A tile is too narrow for the row's wrapping line, which left a lone
+ * separator at a line's end.
+ */
+function TileMeta({
+	file,
+	poster,
+	showChat,
+}: {
+	file: SharedFile;
+	poster: string;
+	showChat: boolean;
+}) {
+	const where =
+		showChat && file.conversationTitle
+			? `${poster} · ${file.conversationTitle}`
+			: poster;
+	return (
+		<span className="flex min-w-0 flex-col text-muted-foreground text-xs">
+			<span className="truncate" title={where}>
+				{where}
+			</span>
+			{file.createdAt === undefined ? null : (
+				<time
+					className="truncate"
+					dateTime={new Date(file.createdAt).toISOString()}
+				>
+					{formatLocalDateTime(file.createdAt, DATE_ONLY)}
+				</time>
+			)}
+		</span>
+	);
+}
+
 function FileActions({
 	file,
 	name,
@@ -151,8 +186,10 @@ export function SharedImageTile({
 			</button>
 			<span className="flex min-w-0 items-start gap-1">
 				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate font-medium text-xs">{name}</span>
-					<FileMeta file={file} poster={poster} showChat={showChat} />
+					<span className="truncate font-medium text-xs" title={name}>
+						{name}
+					</span>
+					<TileMeta file={file} poster={poster} showChat={showChat} />
 				</span>
 				<FileActions
 					file={file}

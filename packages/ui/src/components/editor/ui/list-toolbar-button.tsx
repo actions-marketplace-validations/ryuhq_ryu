@@ -11,7 +11,7 @@ import {
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import { List, ListOrdered, ListTodoIcon } from "lucide-react";
 import { useEditorRef, useEditorSelector } from "platejs/react";
 import { type ComponentProps, useState } from "react";

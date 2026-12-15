@@ -443,6 +443,6 @@ export function TabConsentVisual() {
 
 export const SKILLS_GITHUB: CtaLink = {
 	label: "Agent skills on GitHub",
-	href: "https://github.com/amajorai/ryu/tree/main/apps/skills",
+	href: "https://github.com/ryuhq/ryu/tree/main/apps/skills",
 	external: true,
 };

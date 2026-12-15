@@ -1,16 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { setDialogOverlayBlur } from "../hooks/use-dialog-overlay-blur.ts";
 
-// Every modal scrim (Dialog, AlertDialog, Sheet, Drawer and the editor copies)
+// Every modal scrim (Dialog, AlertDialog, Sheet and the phone drawer surface)
 // is a plain solid dim: no blur, no saturate, F4 motion tokens for the fade.
 
 const MODAL_PRIMITIVES = [
 	"../components/dialog.tsx",
 	"../components/alert-dialog.tsx",
 	"../components/sheet.tsx",
-	"../components/drawer.tsx",
-	"../components/editor/ui/dialog.tsx",
-	"../components/editor/ui/alert-dialog.tsx",
+	"../components/drawer-surface.tsx",
 ] as const;
 
 const OVERLAY_CLASS_STRING = /"ryu-dialog-overlay [^"]*"/;

@@ -79,6 +79,11 @@ pub(in crate::server) fn route_policy(
     if path_has_prefix(path, "/api/channels/approvals") {
         return RoutePolicy::OwnerOnly;
     }
+    // Listing a chat set's files only reads; it is a POST because a project's
+    // chat ids do not fit a query string.
+    if path == "/api/conversations/files" && *method == Method::POST {
+        return RoutePolicy::requires([Capability::ChatRead]);
+    }
     if path_has_prefix(path, "/api/chat")
         || path_has_prefix(path, "/api/device-tools")
         || path_has_prefix(path, "/api/conversations")

@@ -62,6 +62,9 @@ pub fn request_to_openai(body: &Value) -> Value {
             out["tools"] = Value::Array(mapped);
         }
     }
+    if out.get("tools").is_some() {
+        apply_tool_choice(body.get("tool_choice"), &mut out);
+    }
 
     copy_if_present(body, &mut out, "stream", "stream");
     // Anthropic's request-level automatic caching marker. The prompt-cache
@@ -69,6 +72,77 @@ pub fn request_to_openai(body: &Value) -> Value {
     copy_if_present(body, &mut out, "cache_control", "cache_control");
 
     out
+}
+
+/// Map Anthropic's `tool_choice` onto the OpenAI vocabulary the outbound
+/// adapters read: `auto`, `any` (OpenAI `required`), `none`, or one named
+/// `tool`. `disable_parallel_tool_use` becomes `parallel_tool_calls: false`.
+/// An unknown shape is dropped, which leaves the provider default (`auto`).
+fn apply_tool_choice(choice: Option<&Value>, out: &mut Value) {
+    let Some(choice) = choice else {
+        return;
+    };
+    let mapped = match choice["type"].as_str() {
+        Some("auto") => Some(json!("auto")),
+        Some("any") => Some(json!("required")),
+        Some("none") => Some(json!("none")),
+        Some("tool") => choice["name"]
+            .as_str()
+            .map(|name| json!({ "type": "function", "function": { "name": name } })),
+        _ => None,
+    };
+    if let Some(mapped) = mapped {
+        out["tool_choice"] = mapped;
+    }
+    if choice["disable_parallel_tool_use"].as_bool() == Some(true) {
+        out["parallel_tool_calls"] = Value::Bool(false);
+    }
+}
+
+/// An Anthropic `image` block as an OpenAI `image_url` part: a base64 source
+/// becomes a data URL, a `url` source is kept as is. Any other source (a
+/// Files API id) has no OpenAI spelling and is dropped.
+fn image_part(block: &Value) -> Option<Value> {
+    let source = &block["source"];
+    let url = match source["type"].as_str()? {
+        "base64" => format!(
+            "data:{};base64,{}",
+            source["media_type"].as_str()?,
+            source["data"].as_str()?
+        ),
+        "url" => source["url"].as_str()?.to_string(),
+        _ => return None,
+    };
+    let mut part = json!({ "type": "image_url", "image_url": { "url": url } });
+    if let Some(cache_control) = block.get("cache_control") {
+        part["cache_control"] = cache_control.clone();
+    }
+    Some(part)
+}
+
+/// User content with at least one image, as ordered OpenAI parts (text and
+/// `image_url`, breakpoints kept). `None` when the content has no image, so
+/// text-only turns keep their plain string shape.
+fn content_with_images(content: &Value) -> Option<Value> {
+    let blocks = content.as_array()?;
+    if !blocks.iter().any(|b| b["type"].as_str() == Some("image")) {
+        return None;
+    }
+    let parts: Vec<Value> = blocks
+        .iter()
+        .filter_map(|b| match b["type"].as_str() {
+            Some("text") => b["text"].as_str().map(|text| {
+                let mut part = json!({ "type": "text", "text": text });
+                if let Some(cache_control) = b.get("cache_control") {
+                    part["cache_control"] = cache_control.clone();
+                }
+                part
+            }),
+            Some("image") => image_part(b),
+            _ => None,
+        })
+        .collect();
+    (!parts.is_empty()).then_some(Value::Array(parts))
 }
 
 /// Flatten an Anthropic `content` value (string or block array) to a single
@@ -156,6 +230,8 @@ fn messages_to_openai(body: &Value) -> Vec<Value> {
                     // `tool_use_id`. The OpenAI shape requires a separate message
                     // per tool result. Leftover text trails as a user message.
                     out.extend(tool_results);
+                } else if let Some(parts) = content.and_then(content_with_images) {
+                    out.push(json!({ "role": "user", "content": parts }));
                 } else if let Some(text) = content.and_then(text_content) {
                     out.push(json!({ "role": "user", "content": text }));
                 }
@@ -182,6 +258,9 @@ fn messages_to_openai(body: &Value) -> Vec<Value> {
 /// Code appends them next to results) follow as one trailing `role: "user"`
 /// message: OpenAI requires the tool messages to come directly after the
 /// assistant `tool_calls` message, so the text can never sit between them.
+/// Images go to that trailing message too (a screenshot the client's Read
+/// tool returned, or one pasted beside the results): an OpenAI `tool` message
+/// carries text only.
 /// Returns `None` when the content carries no `tool_result` block.
 fn tool_results_to_openai(content: &Value) -> Option<Vec<Value>> {
     let blocks = content.as_array()?;
@@ -190,6 +269,12 @@ fn tool_results_to_openai(content: &Value) -> Option<Vec<Value>> {
     for b in blocks {
         match b["type"].as_str() {
             Some("tool_result") => {
+                let images = b["content"].as_array().into_iter().flatten();
+                text_blocks.extend(
+                    images
+                        .filter(|inner| inner["type"].as_str() == Some("image"))
+                        .cloned(),
+                );
                 let id = b["tool_use_id"].as_str().unwrap_or_default().to_string();
                 let text = b.get("content").and_then(content_text).unwrap_or_default();
                 let mut message = json!({ "role": "tool", "tool_call_id": id, "content": text });
@@ -202,6 +287,7 @@ fn tool_results_to_openai(content: &Value) -> Option<Vec<Value>> {
                 out.push(message);
             }
             Some("text") if b["text"].is_string() => text_blocks.push(b.clone()),
+            Some("image") => text_blocks.push(b.clone()),
             _ => {}
         }
     }
@@ -210,7 +296,9 @@ fn tool_results_to_openai(content: &Value) -> Option<Vec<Value>> {
     }
     // Leftover text keeps its breakpoints (as text parts) exactly like a plain
     // user turn does.
-    if let Some(text) = text_content(&Value::Array(text_blocks))
+    let trailing = Value::Array(text_blocks);
+    if let Some(text) = content_with_images(&trailing)
+        .or_else(|| text_content(&trailing))
         .filter(|text| text.as_str().is_none_or(|s| !s.is_empty()))
     {
         out.push(json!({ "role": "user", "content": text }));
@@ -361,346 +449,5 @@ fn copy_if_present(from: &Value, to: &mut Value, from_key: &str, to_key: &str) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn simple_user_assistant_request_maps_roles_and_content() {
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "max_tokens": 128,
-            "messages": [
-                { "role": "user", "content": "Hello" },
-                { "role": "assistant", "content": "Hi there" },
-            ],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["model"], "claude-3-5-sonnet");
-        assert_eq!(out["max_tokens"], 128);
-        assert_eq!(out["messages"][0]["role"], "user");
-        assert_eq!(out["messages"][0]["content"], "Hello");
-        assert_eq!(out["messages"][1]["role"], "assistant");
-        assert_eq!(out["messages"][1]["content"], "Hi there");
-    }
-
-    #[test]
-    fn system_field_hoists_to_a_system_message() {
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "system": "You are a helpful assistant.",
-            "messages": [{ "role": "user", "content": "Hello" }],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["messages"][0]["role"], "system");
-        assert_eq!(
-            out["messages"][0]["content"],
-            "You are a helpful assistant."
-        );
-        assert_eq!(out["messages"][1]["role"], "user");
-    }
-
-    #[test]
-    fn cache_breakpoints_survive_translation() {
-        let ephemeral = json!({ "type": "ephemeral" });
-        let body = json!({
-            "model": "claude-sonnet-4-5",
-            "cache_control": ephemeral,
-            "system": [
-                { "type": "text", "text": "Rules." },
-                { "type": "text", "text": "Long context.", "cache_control": ephemeral },
-            ],
-            "tools": [{
-                "name": "lookup",
-                "description": "Look up a record",
-                "input_schema": { "type": "object" },
-                "cache_control": ephemeral,
-            }],
-            "messages": [
-                { "role": "user", "content": [
-                    { "type": "text", "text": "Doc", "cache_control": ephemeral },
-                ] },
-                { "role": "assistant", "content": [{ "type": "text", "text": "Read it." }] },
-            ],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["cache_control"], ephemeral);
-        assert_eq!(
-            out["messages"][0]["content"],
-            json!([
-                { "type": "text", "text": "Rules." },
-                { "type": "text", "text": "Long context.", "cache_control": ephemeral },
-            ])
-        );
-        assert_eq!(out["tools"][0]["cache_control"], ephemeral);
-        assert_eq!(
-            out["messages"][1]["content"],
-            json!([{ "type": "text", "text": "Doc", "cache_control": ephemeral }])
-        );
-        // Without a breakpoint, blocks still flatten to the plain string shape.
-        assert_eq!(out["messages"][2]["content"], "Read it.");
-    }
-
-    #[test]
-    fn tool_loop_breakpoints_survive_translation() {
-        let ephemeral = json!({ "type": "ephemeral" });
-        let body = json!({
-            "model": "claude-sonnet-4-5",
-            "system": [{ "type": "text", "text": "Rules.", "cache_control": ephemeral }],
-            "messages": [
-                { "role": "user", "content": "Find it." },
-                { "role": "assistant", "content": [
-                    { "type": "tool_use", "id": "tu_1", "name": "lookup", "input": {},
-                      "cache_control": ephemeral },
-                ] },
-                { "role": "user", "content": [
-                    { "type": "tool_result", "tool_use_id": "tu_1", "content": "found",
-                      "cache_control": ephemeral },
-                    { "type": "text", "text": "Now summarize.", "cache_control": ephemeral },
-                ] },
-            ],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(
-            out["messages"][2]["tool_calls"][0]["cache_control"],
-            ephemeral
-        );
-        assert_eq!(out["messages"][3]["role"], "tool");
-        assert_eq!(out["messages"][3]["content"], "found");
-        assert_eq!(out["messages"][3]["cache_control"], ephemeral);
-        assert_eq!(
-            out["messages"][4]["content"],
-            json!([{ "type": "text", "text": "Now summarize.", "cache_control": ephemeral }])
-        );
-        // Without any breakpoint the shapes stay plain.
-        let plain = request_to_openai(&json!({
-            "model": "claude-sonnet-4-5",
-            "messages": [{ "role": "user", "content": [
-                { "type": "tool_result", "tool_use_id": "tu_1", "content": "found" },
-                { "type": "text", "text": "Done." },
-            ] }],
-        }));
-        assert!(plain["messages"][0].get("cache_control").is_none());
-        assert_eq!(plain["messages"][1]["content"], "Done.");
-    }
-
-    #[test]
-    fn stop_sequences_map_to_stop() {
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "stop_sequences": ["END"],
-            "messages": [{ "role": "user", "content": "Hi" }],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["stop"], json!(["END"]));
-    }
-
-    #[test]
-    fn tools_map_to_openai_function_shape() {
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "tools": [{
-                "name": "get_weather",
-                "description": "Get the weather",
-                "input_schema": { "type": "object", "properties": {} },
-            }],
-            "messages": [{ "role": "user", "content": "Weather?" }],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["tools"][0]["type"], "function");
-        assert_eq!(out["tools"][0]["function"]["name"], "get_weather");
-        assert_eq!(out["tools"][0]["function"]["parameters"]["type"], "object");
-    }
-
-    #[test]
-    fn content_blocks_map_to_openai() {
-        // A content array with text blocks + a tool use.
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "messages": [{
-                "role": "user",
-                "content": [
-                    { "type": "text", "text": "What is 2+2?" },
-                    { "type": "text", "text": " Please compute." },
-                ],
-            }],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(
-            out["messages"][0]["content"],
-            "What is 2+2? Please compute."
-        );
-    }
-
-    #[test]
-    fn tool_use_and_result_round_trip() {
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "messages": [
-                {
-                    "role": "assistant",
-                    "content": [{
-                        "type": "tool_use",
-                        "id": "toolu_1",
-                        "name": "add",
-                        "input": { "a": 1, "b": 2 },
-                    }],
-                },
-                {
-                    "role": "user",
-                    "content": [{
-                        "type": "tool_result",
-                        "tool_use_id": "toolu_1",
-                        "content": "3",
-                    }],
-                },
-            ],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["messages"][0]["role"], "assistant");
-        assert_eq!(
-            out["messages"][0]["tool_calls"][0]["function"]["name"],
-            "add"
-        );
-        assert_eq!(out["messages"][1]["role"], "tool");
-        assert_eq!(out["messages"][1]["tool_call_id"], "toolu_1");
-        assert_eq!(out["messages"][1]["content"], "3");
-    }
-
-    #[test]
-    fn mixed_text_and_tool_blocks_keep_tool_calls_and_results() {
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "messages": [
-                {
-                    "role": "assistant",
-                    "content": [
-                        { "type": "thinking", "thinking": "plan", "signature": "s" },
-                        { "type": "text", "text": "I'll read the file." },
-                        {
-                            "type": "tool_use",
-                            "id": "toolu_1",
-                            "name": "read",
-                            "input": { "path": "a.txt" },
-                        },
-                    ],
-                },
-                {
-                    "role": "user",
-                    "content": [
-                        { "type": "text", "text": "Here you go." },
-                        {
-                            "type": "tool_result",
-                            "tool_use_id": "toolu_1",
-                            "content": [{ "type": "text", "text": "hello" }],
-                        },
-                    ],
-                },
-            ],
-        });
-        let out = request_to_openai(&body);
-        let messages = out["messages"].as_array().unwrap();
-        assert_eq!(messages.len(), 3);
-        assert_eq!(messages[0]["role"], "assistant");
-        assert_eq!(messages[0]["content"], "I'll read the file.");
-        assert_eq!(messages[0]["tool_calls"][0]["id"], "toolu_1");
-        assert_eq!(messages[0]["tool_calls"][0]["function"]["name"], "read");
-        // Tool messages come directly after the tool_calls message, before text.
-        assert_eq!(messages[1]["role"], "tool");
-        assert_eq!(messages[1]["tool_call_id"], "toolu_1");
-        assert_eq!(messages[1]["content"], "hello");
-        assert_eq!(messages[2]["role"], "user");
-        assert_eq!(messages[2]["content"], "Here you go.");
-    }
-
-    #[test]
-    fn gateway_response_feeds_back_as_tool_call_history() {
-        let oai = json!({
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": "Adding.",
-                    "tool_calls": [{
-                        "id": "call_1",
-                        "type": "function",
-                        "function": { "name": "add", "arguments": "{\"a\":1}" },
-                    }],
-                },
-                "finish_reason": "tool_calls",
-            }],
-        });
-        let anthropic = response_to_anthropic(&oai, "claude-3-5-sonnet", "req-1");
-        let body = json!({
-            "model": "claude-3-5-sonnet",
-            "messages": [
-                { "role": "assistant", "content": anthropic["content"] },
-                {
-                    "role": "user",
-                    "content": [{ "type": "tool_result", "tool_use_id": "call_1", "content": "1" }],
-                },
-            ],
-        });
-        let out = request_to_openai(&body);
-        assert_eq!(out["messages"][0]["content"], "Adding.");
-        assert_eq!(out["messages"][0]["tool_calls"][0]["id"], "call_1");
-        assert_eq!(
-            out["messages"][0]["tool_calls"][0]["function"]["arguments"],
-            "{\"a\":1}"
-        );
-        assert_eq!(out["messages"][1]["role"], "tool");
-        assert_eq!(out["messages"][1]["tool_call_id"], "call_1");
-    }
-
-    #[test]
-    fn response_projects_to_anthropic_blocks() {
-        let oai = json!({
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": "The answer is 42.",
-                },
-                "finish_reason": "stop",
-            }],
-            "usage": {
-                "prompt_tokens": 10,
-                "completion_tokens": 5,
-                "total_tokens": 15,
-            }
-        });
-        let out = response_to_anthropic(&oai, "claude-3-5-sonnet", "req-1");
-        assert_eq!(out["type"], "message");
-        assert_eq!(out["role"], "assistant");
-        assert_eq!(out["id"], "req-1");
-        assert_eq!(out["content"][0]["type"], "text");
-        assert_eq!(out["content"][0]["text"], "The answer is 42.");
-        assert_eq!(out["stop_reason"], "end_turn");
-        assert_eq!(out["usage"]["input_tokens"], 10);
-        assert_eq!(out["usage"]["output_tokens"], 5);
-    }
-
-    #[test]
-    fn response_tool_calls_project_to_tool_use_blocks() {
-        let oai = json!({
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": null,
-                    "tool_calls": [{
-                        "id": "call_1",
-                        "type": "function",
-                        "function": {
-                            "name": "add",
-                            "arguments": "{\"a\":1,\"b\":2}",
-                        },
-                    }],
-                },
-                "finish_reason": "tool_calls",
-            }],
-            "usage": { "prompt_tokens": 1, "completion_tokens": 1 },
-        });
-        let out = response_to_anthropic(&oai, "claude-3-5-sonnet", "req-1");
-        assert_eq!(out["stop_reason"], "tool_use");
-        assert_eq!(out["content"][0]["type"], "tool_use");
-        assert_eq!(out["content"][0]["name"], "add");
-        assert_eq!(out["content"][0]["input"]["a"], 1);
-    }
-}
+#[path = "anthropic_tests.rs"]
+mod tests;

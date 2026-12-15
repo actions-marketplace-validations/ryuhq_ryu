@@ -46,7 +46,7 @@ function row(id: number, tag: string): Release {
 				name: `Ryu_${tag}_x64.dmg`,
 			},
 		],
-		html_url: `https://github.com/amajorai/ryu/releases/tag/${tag}`,
+		html_url: `https://github.com/ryuhq/ryu/releases/tag/${tag}`,
 		id,
 		name: tag,
 		published_at: "2026-10-01T00:00:00Z",

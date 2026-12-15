@@ -218,7 +218,22 @@ describe("listSharedFiles", () => {
 });
 
 describe("isSharedFilesRouteMissing", () => {
-	it("names 404 and 405 only", async () => {
+	it("does not name Core's own JSON 404 or 403 as an old node", async () => {
+		for (const status of [404, 403]) {
+			respond = () =>
+				Response.json(
+					{ error: "forbidden: you do not have access to this resource" },
+					{ status }
+				);
+			const error = await listSharedFiles(target, {
+				conversationIds: ["c1"],
+			}).catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(ApiError);
+			expect(isSharedFilesRouteMissing(error)).toBe(false);
+		}
+	});
+
+	it("names a bare 404 and 405 only", async () => {
 		for (const [status, missing] of [
 			[404, true],
 			[405, true],

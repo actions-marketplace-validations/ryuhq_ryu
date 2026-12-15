@@ -275,7 +275,15 @@ test("Chats header actions open and cancel both import dialogs, create a real ca
 	await chooseChatsMenuAction(page, "Import agent setup from a folder");
 	const setupDialog = page.getByRole("dialog", { name: "Import agent setup" });
 	await expect(setupDialog).toBeVisible();
-	await setupDialog.getByRole("button", { name: "Choose a folder…" }).click();
+	// The dialog looks for agent setups on open; everything else sits in the
+	// closed "Coming from somewhere else?" section.
+	await expect(
+		setupDialog.locator('[data-import-detected="claude"]')
+	).toBeVisible();
+	await setupDialog
+		.getByRole("button", { name: /Coming from somewhere else\?/ })
+		.click();
+	await setupDialog.getByRole("button", { name: /Choose a folder…/ }).click();
 	const folderDialog = page.getByRole("dialog", {
 		name: "Add a project folder to Ryu",
 	});
@@ -288,12 +296,17 @@ test("Chats header actions open and cancel both import dialogs, create a real ca
 		.first()
 		.click();
 	await expect(setupDialog).toBeHidden();
+	// Cancelling the folder picker scans nothing beyond the on-open detection
+	// of the agent homes.
 	expect(
-		fixtureFor(page).requests.some(
-			(request) =>
-				request.method === "POST" && request.path === "/api/import/scan"
-		)
-	).toBe(false);
+		fixtureFor(page)
+			.requests.filter(
+				(request) =>
+					request.method === "POST" && request.path === "/api/import/scan"
+			)
+			.map((request) => (request.body as { path?: string } | null)?.path)
+			.filter((path) => !/^\/Users\/proof\/\.[a-z]+$/.test(path ?? ""))
+	).toEqual([]);
 
 	await chooseChatsMenuAction(page, "Import agent setup from a folder");
 	const setupImportDialog = page.getByRole("dialog", {
@@ -301,13 +314,15 @@ test("Chats header actions open and cancel both import dialogs, create a real ca
 	});
 	await expect(setupImportDialog).toBeVisible();
 	await setupImportDialog
-		.getByRole("button", { name: "Claude Code", exact: true })
+		.locator('[data-import-detected="claude"]')
+		.getByRole("button", { name: "Review", exact: true })
 		.click();
+	// Review preselects every new item; leave only the instructions.
 	await expect(
 		setupImportDialog.getByRole("button", { name: /Proof instructions/ })
-	).toBeVisible();
+	).toHaveAttribute("aria-pressed", "true");
 	await setupImportDialog
-		.getByRole("button", { name: /Proof instructions/ })
+		.getByRole("button", { name: /Proof imported skill/ })
 		.click();
 	await expect(
 		setupImportDialog.getByRole("button", { name: "Import 1", exact: true })
@@ -318,6 +333,8 @@ test("Chats header actions open and cancel both import dialogs, create a real ca
 	await expect(setupImportDialog.getByText("Imported 1")).toBeVisible();
 	expect(fixtureFor(page).requests).toContainEqual({
 		body: {
+			async: true,
+			idempotencyKey: expect.stringMatching(/^import-/),
 			items: [{ id: "proof-instructions", kind: "instructions" }],
 			path: "/Users/proof/.claude",
 		},

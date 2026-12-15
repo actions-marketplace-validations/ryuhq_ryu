@@ -23961,7 +23961,7 @@
           "Vault"
         ],
         "summary": "List the calling agent's website accounts (metadata only)",
-        "operationId": "account_list",
+        "operationId": "agent_account_list",
         "parameters": [
           {
             "name": "agent_id",
@@ -23998,7 +23998,7 @@
           "Vault"
         ],
         "summary": "Create a website account for the calling agent with a vault-generated password",
-        "operationId": "account_create",
+        "operationId": "agent_account_create",
         "parameters": [
           {
             "name": "agent_id",

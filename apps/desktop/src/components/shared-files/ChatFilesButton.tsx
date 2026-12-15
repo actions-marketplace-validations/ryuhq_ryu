@@ -1,9 +1,10 @@
 // apps/desktop/src/components/shared-files/ChatFilesButton.tsx
 //
-// The group chat header's Files button. It opens a side sheet that lists
-// every file shared in the chat: the node's list when it has the route, merged
-// with the files of the messages on screen (a file just sent shows at once),
-// and the messages on screen alone on a node without the route.
+// The group chat header's Files button. It opens a side sheet (a bottom drawer
+// on a phone) that lists every file shared in the chat: the node's list when
+// it has the route, merged with the files of the messages on screen (a file
+// just sent shows at once), and the messages on screen alone on a node without
+// the route.
 
 import { Folder01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -20,6 +21,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@ryu/ui/components/tooltip.tsx";
+import { useIsMobile } from "@ryu/ui/hooks/use-mobile.ts";
 import { useMemo, useState } from "react";
 import { useSharedFileHandlers } from "@/src/hooks/useSharedFileHandlers.ts";
 import { useSharedFiles } from "@/src/hooks/useSharedFiles.ts";
@@ -85,6 +87,9 @@ export function ChatFilesPanel({
 export function ChatFilesButton(props: ChatFilesButtonProps) {
 	const [open, setOpen] = useState(false);
 	const close = useMemo(() => () => setOpen(false), []);
+	// A phone gets the half-height bottom drawer every picker uses there; a
+	// full-height side sheet would cover the whole chat.
+	const isMobile = useIsMobile();
 	return (
 		<>
 			<Tooltip>
@@ -105,7 +110,11 @@ export function ChatFilesButton(props: ChatFilesButtonProps) {
 				<TooltipContent>Files in this chat</TooltipContent>
 			</Tooltip>
 			<Sheet onOpenChange={setOpen} open={open}>
-				<SheetContent className="w-full gap-0 sm:max-w-md" side="inline-end">
+				<SheetContent
+					className={isMobile ? "gap-0" : "w-full gap-0 sm:max-w-md"}
+					data-testid="chat-files-sheet"
+					side={isMobile ? "bottom" : "inline-end"}
+				>
 					<SheetHeader>
 						<SheetTitle>Files</SheetTitle>
 						<SheetDescription>

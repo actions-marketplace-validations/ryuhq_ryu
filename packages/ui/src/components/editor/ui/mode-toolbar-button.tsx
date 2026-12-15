@@ -7,7 +7,7 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import { EyeIcon, PencilLineIcon, PenIcon } from "lucide-react";
 import {
 	useEditorReadOnly,

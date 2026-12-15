@@ -121,7 +121,7 @@ const WINDOWS_UA =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const SETUP_ASSET = {
 	browser_download_url:
-		"https://github.com/amajorai/ryu/releases/download/v0.1.1/Ryu_0.1.1_x64-setup.exe",
+		"https://github.com/ryuhq/ryu/releases/download/v0.1.1/Ryu_0.1.1_x64-setup.exe",
 	name: "Ryu_0.1.1_x64-setup.exe",
 };
 

@@ -67,6 +67,103 @@ export interface LikeView {
 
 const EMPTY_VIEW: LikeView = { count: 0, liked: false, loading: true };
 
+interface LikeTruth {
+	count: number;
+	liked: boolean;
+}
+type LikeTruthListener = (namespace: string, truth: LikeTruth) => void;
+
+/**
+ * What the control plane last said about each namespace, shared by EVERY store
+ * in the document (and, through a BroadcastChannel, by other tabs).
+ *
+ * Why it exists: a surface mounts one store per host, and the web site has
+ * several hosts (hub, item page, org page), the desktop store page remounts its
+ * host on every visit. Without a shared record, liking an item on its page and
+ * pressing Back gave the grid a FRESH store seeded from a list payload loaded
+ * before the like (a query cache, a router cache), and since a seeded `liked`
+ * flag counts as resolved, the heart stayed empty. Every server answer is
+ * published here, every store hears it, and a seed that disagrees with it loses.
+ */
+export class LikeTruthRegistry {
+	private readonly truth = new Map<string, LikeTruth>();
+	private readonly listeners = new Set<LikeTruthListener>();
+	private readonly channel: BroadcastChannel | null = null;
+
+	constructor(channelName?: string) {
+		if (channelName && typeof BroadcastChannel !== "undefined") {
+			try {
+				this.channel = new BroadcastChannel(channelName);
+				this.channel.onmessage = (event: MessageEvent) => {
+					const data = event.data as Partial<LikeSnapshot> | null;
+					if (
+						data &&
+						typeof data.namespace === "string" &&
+						typeof data.count === "number" &&
+						typeof data.liked === "boolean"
+					) {
+						this.apply(
+							data.namespace,
+							{ count: data.count, liked: data.liked },
+							null
+						);
+					}
+				};
+			} catch {
+				this.channel = null;
+			}
+		}
+	}
+
+	get(namespace: string): LikeTruth | undefined {
+		return this.truth.get(namespace);
+	}
+
+	subscribe(listener: LikeTruthListener): () => void {
+		this.listeners.add(listener);
+		return () => {
+			this.listeners.delete(listener);
+		};
+	}
+
+	/** Record a server answer and tell every other store (and tab). */
+	publish(
+		namespace: string,
+		truth: LikeTruth,
+		source: LikeTruthListener | null
+	): void {
+		if (!this.apply(namespace, truth, source)) {
+			return;
+		}
+		try {
+			this.channel?.postMessage({ namespace, ...truth });
+		} catch {
+			// another tab simply misses this update; it re-reads on its next visit
+		}
+	}
+
+	private apply(
+		namespace: string,
+		truth: LikeTruth,
+		source: LikeTruthListener | null
+	): boolean {
+		const prev = this.truth.get(namespace);
+		if (prev && prev.count === truth.count && prev.liked === truth.liked) {
+			return false;
+		}
+		this.truth.set(namespace, truth);
+		for (const listener of this.listeners) {
+			if (listener !== source) {
+				listener(namespace, truth);
+			}
+		}
+		return true;
+	}
+}
+
+/** The registry every mounted likes provider shares. */
+export const sharedLikeTruth = new LikeTruthRegistry("ryu-marketplace-likes");
+
 /** How long to wait for sibling cards to register before firing the bulk read.
  *  One animation frame's worth: long enough that a 60-card grid mounting in one
  *  commit produces ONE request, short enough to be invisible. */
@@ -99,15 +196,54 @@ export class LikesStore {
 	private readonly views = new Map<string, LikeView>();
 	private readonly listeners = new Set<() => void>();
 	private flushTimer: ReturnType<typeof setTimeout> | null = null;
+	/** Shared server truth across stores, absent in isolated tests. */
+	private readonly shared: LikeTruthRegistry | null;
+	private readonly unsubscribeShared: () => void;
 
 	constructor(
 		transport: LikesTransport,
 		onWriteError: (namespace: string) => void = () => {
 			// no-op
-		}
+		},
+		shared: LikeTruthRegistry | null = null
 	) {
 		this.transport = transport;
 		this.onWriteError = onWriteError;
+		this.shared = shared;
+		this.unsubscribeShared = shared
+			? shared.subscribe(this.onSharedTruth)
+			: () => undefined;
+	}
+
+	/** Another store (or tab) heard from the server: adopt it as our truth. A
+	 *  pending intent of our own still wins the display until its write lands. */
+	private readonly onSharedTruth: LikeTruthListener = (namespace, truth) => {
+		this.server.set(namespace, { ...truth });
+		this.requested.add(namespace);
+		this.unresolved.delete(namespace);
+		this.refresh(namespace);
+	};
+
+	/** Store a server answer locally and share it with every other store. */
+	private setServer(namespace: string, truth: LikeTruth): void {
+		this.server.set(namespace, truth);
+		this.shared?.publish(namespace, truth, this.onSharedTruth);
+	}
+
+	/**
+	 * Re-read every namespace this store shows. Called when the page comes back
+	 * from the browser's back-forward cache, where the whole page, store
+	 * included, was frozen while the user may have changed likes elsewhere.
+	 */
+	revalidate(): void {
+		for (const namespace of this.server.keys()) {
+			if (this.desired.has(namespace) || this.inflight.has(namespace)) {
+				continue;
+			}
+			this.requested.delete(namespace);
+			this.unresolved.add(namespace);
+		}
+		this.scheduleFlush();
 	}
 
 	subscribe = (listener: () => void): (() => void) => {
@@ -177,6 +313,22 @@ export class LikesStore {
 		if (this.desired.has(namespace) || this.requested.has(namespace)) {
 			return;
 		}
+		const known = this.shared?.get(namespace);
+		if (known) {
+			// This document already heard the server on this namespace (a like on
+			// another page, another surface's read). That beats a list payload of
+			// unknown age. Show it now; if the payload disagrees, re-read to settle
+			// which one is current instead of trusting either blindly.
+			this.server.set(namespace, { ...known });
+			const agrees =
+				count === known.count && (liked === null || liked === known.liked);
+			if (agrees) {
+				this.requested.add(namespace);
+				this.unresolved.delete(namespace);
+			}
+			this.refresh(namespace);
+			return;
+		}
 		const existing = this.server.get(namespace);
 		this.server.set(namespace, {
 			count: Math.max(0, count),
@@ -193,6 +345,15 @@ export class LikesStore {
 	 *  with every other namespace registered in the same window. */
 	register(namespace: string): void {
 		if (this.requested.has(namespace)) {
+			this.refresh(namespace);
+			return;
+		}
+		const known = this.shared?.get(namespace);
+		if (known && !this.server.has(namespace)) {
+			// Unseeded card for a namespace this document already resolved: paint
+			// the known truth with no request.
+			this.server.set(namespace, { ...known });
+			this.requested.add(namespace);
 			this.refresh(namespace);
 			return;
 		}
@@ -248,7 +409,7 @@ export class LikesStore {
 		const seen = new Set<string>();
 		for (const snapshot of snapshots) {
 			seen.add(snapshot.namespace);
-			this.server.set(snapshot.namespace, {
+			this.setServer(snapshot.namespace, {
 				count: Math.max(0, snapshot.count),
 				liked: snapshot.liked,
 			});
@@ -258,7 +419,7 @@ export class LikesStore {
 		// zero so the card stops reading as "loading".
 		for (const namespace of batch) {
 			if (!seen.has(namespace)) {
-				this.server.set(namespace, { count: 0, liked: false });
+				this.setServer(namespace, { count: 0, liked: false });
 				this.refresh(namespace);
 			}
 		}
@@ -309,7 +470,7 @@ export class LikesStore {
 				const snapshot = desired
 					? await this.transport.like(namespace)
 					: await this.transport.unlike(namespace);
-				this.server.set(namespace, {
+				this.setServer(namespace, {
 					count: Math.max(0, snapshot.count),
 					liked: snapshot.liked,
 				});
@@ -342,6 +503,7 @@ export class LikesStore {
 			clearTimeout(this.flushTimer);
 			this.flushTimer = null;
 		}
+		this.unsubscribeShared();
 		this.listeners.clear();
 	}
 }

@@ -1,18 +1,16 @@
 // Onboarding step: bring an existing agent over from OpenClaw, Hermes, Muse,
-// or Dots. Known home folders are detected on the node; any
-// other source is picked as a folder. Core scans, previews, and performs every
+// or Dots. Known home folders are detected on the node as soon as the step
+// shows and listed up front; every other source waits in a closed section and
+// is picked as a folder. Core scans, previews, and performs every
 // write through the shared setup importer, so this step imports exactly what
 // `ryu migrate` and Import agent setup would. Source folders are never changed.
 
-import { FolderOpenIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
 	OnboardingActions,
 	OnboardingCta,
 } from "@ryu/blocks/desktop/onboarding-shell.tsx";
 import { SvglIcon } from "@ryu/blocks/web/svgl-icon.tsx";
 import { useLiteralMessages } from "@ryu/i18n/react";
-import { Button } from "@ryu/ui/components/button.tsx";
 import { Checkbox } from "@ryu/ui/components/checkbox.tsx";
 import { Spinner } from "@ryu/ui/components/spinner.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,9 +21,8 @@ import {
 } from "@/src/components/chat/import-operation-summary.ts";
 import { NodeFolderBrowser } from "@/src/components/chat/NodeFolderBrowser.tsx";
 import { useImportOperations } from "@/src/hooks/useImportOperations.ts";
+import { useMigrationDetection } from "@/src/hooks/useMigrationDetection.ts";
 import {
-	detectMigrationSources,
-	MIGRATION_SOURCES,
 	migrationSourceLabel,
 	migrationSourceLogo,
 	newMigrationItems,
@@ -38,7 +35,10 @@ import {
 	scanImportFolder,
 } from "@/src/lib/api/import.ts";
 import { scanWarnings } from "@/src/lib/import-scan-text.ts";
-import { formatLocalList } from "@/src/lib/locale-format.ts";
+import {
+	MigrationDetectionNotice,
+	MigrationSourceList,
+} from "./MigrationSourceList.tsx";
 
 /** The key under which the operations store remembers this step's imports. */
 const MIGRATION_SURFACE = "onboarding-migration";
@@ -75,7 +75,10 @@ function SourceRow({
 	const logo = migrationSourceLogo(scan.source);
 	const warnings = scanWarnings(scan, tl);
 	return (
-		<div className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
+		<div
+			className="mb-2 flex flex-col gap-2 rounded-xl bg-muted/40 p-3"
+			data-migration-found={scan.source ?? "folder"}
+		>
 			<div className="flex items-start gap-3">
 				<Checkbox
 					checked={checked}
@@ -147,17 +150,13 @@ export function MigrationSetup({
 	const startImports = imports.start;
 	const [scans, setScans] = useState<ScanResult[]>([]);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
-	const [detecting, setDetecting] = useState(true);
+	const detection = useMigrationDetection(target);
+	const detecting = detection.status === "detecting";
 	const [scanning, setScanning] = useState(false);
 	const [importing, setImporting] = useState(false);
 	const [browseOpen, setBrowseOpen] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [totals, setTotals] = useState<MigrationTotals | null>(null);
-	// Onboarding rebuilds its target object on every render; detection should
-	// run once per node, not once per render.
-	const targetRef = useRef(target);
-	targetRef.current = target;
-	const nodeKey = `${target.url}|${target.token ?? ""}|${target.userJwt ?? ""}`;
 
 	const addScan = useCallback((scan: ScanResult) => {
 		setScans((current) => [
@@ -169,36 +168,12 @@ export function MigrationSetup({
 		}
 	}, []);
 
+	// Every detected setup is listed and chosen, the same as a picked folder.
 	useEffect(() => {
-		let cancelled = false;
-		setDetecting(true);
-		detectMigrationSources(targetRef.current)
-			.then((found) => {
-				if (!cancelled) {
-					for (const scan of found) {
-						addScan(scan);
-					}
-				}
-			})
-			.catch(() => {
-				// Otherwise a node that could not be read says no setup was found.
-				if (!cancelled) {
-					setError(
-						tl(
-							"Couldn't look for existing setups on this node. Choose a folder instead."
-						)
-					);
-				}
-			})
-			.finally(() => {
-				if (!cancelled) {
-					setDetecting(false);
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [addScan, nodeKey, tl]);
+		for (const scan of detection.scans) {
+			addScan(scan);
+		}
+	}, [addScan, detection.scans]);
 
 	const scanPickedFolder = useCallback(
 		async (path: string) => {
@@ -289,82 +264,48 @@ export function MigrationSetup({
 
 	const importingNow = importing || imports.active;
 	const busy = detecting || scanning || importingNow;
-	const folderSources = MIGRATION_SOURCES.filter((source) => !source.homes);
-	const otherSources = formatLocalList(
-		folderSources.map((source) => source.label),
-		"disjunction"
-	);
 
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-4">
-				{detecting ? (
+				<MigrationDetectionNotice
+					detection={detection}
+					disabled={busy}
+					foundCount={scans.length}
+				/>
+				<MigrationSourceList
+					detecting={detecting}
+					disabled={busy}
+					found={scans}
+					onChooseFolder={() => setBrowseOpen(true)}
+					renderFound={(scan) => (
+						<SourceRow
+							checked={selected.has(scan.root)}
+							disabled={busy}
+							onToggle={(checked) =>
+								setSelected((current) => {
+									const next = new Set(current);
+									if (checked) {
+										next.add(scan.root);
+									} else {
+										next.delete(scan.root);
+									}
+									return next;
+								})
+							}
+							scan={scan}
+						/>
+					)}
+				/>
+				{scanning ? (
 					<div
 						className="flex items-center gap-2 text-muted-foreground text-sm"
 						role="status"
 					>
 						<Spinner className="size-4" />
-						Looking for Claude Code, Codex, Cursor, OpenClaw, and Hermes…
+						Scanning…
 					</div>
 				) : null}
-				{!(detecting || error) && scans.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						No Claude Code, Codex, Cursor, OpenClaw, or Hermes setup was found
-						on this node.
-					</p>
-				) : null}
-				{scans.map((scan) => (
-					<SourceRow
-						checked={selected.has(scan.root)}
-						disabled={busy}
-						key={scan.root}
-						onToggle={(checked) =>
-							setSelected((current) => {
-								const next = new Set(current);
-								if (checked) {
-									next.add(scan.root);
-								} else {
-									next.delete(scan.root);
-								}
-								return next;
-							})
-						}
-						scan={scan}
-					/>
-				))}
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<div className="flex min-w-0 items-center gap-2">
-						<span
-							aria-hidden="true"
-							className="flex shrink-0 items-center gap-1"
-						>
-							{folderSources.map((source) => (
-								<SvglIcon key={source.id} size={14} spec={source.logo} />
-							))}
-						</span>
-						<p className="text-detail text-muted-foreground">
-							{tl("Coming from {otherSources}? Choose its folder.", {
-								otherSources,
-							})}
-						</p>
-					</div>
-					<Button
-						disabled={busy}
-						onClick={() => setBrowseOpen(true)}
-						size="sm"
-						variant="outline"
-					>
-						{scanning ? (
-							<Spinner className="size-4" />
-						) : (
-							<HugeiconsIcon
-								className="size-4 shrink-0"
-								icon={FolderOpenIcon}
-							/>
-						)}
-						Choose a folder…
-					</Button>
-				</div>
 				{error ? (
 					<p className="text-sm text-status-destructive" role="alert">
 						{error}

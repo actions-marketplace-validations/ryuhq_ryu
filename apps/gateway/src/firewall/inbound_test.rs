@@ -336,3 +336,20 @@ fn misses_needs_a_set_and_a_miss_on_every_hay() {
     assert!(!misses(set, &["plain prose", "user@example.com"]));
     assert!(!misses(None, &["plain prose"]));
 }
+
+#[test]
+fn a_no_reply_commit_trailer_passes_while_a_personal_email_is_pii() {
+    let scanner = scanner_with(Vec::new());
+    let trailer = "End the message with:\nCo-Authored-By: Claude <noreply@anthropic.com>\n\
+                   Push to git@github.com:owner/repo.git";
+    assert_eq!(found(scanner.scan_inbound(trailer)), None);
+    let personal = format!("{trailer}\nThen email the diff to jane.doe@acme.io");
+    assert_eq!(
+        found(scanner.scan_inbound(&personal)),
+        Some((DetectionKind::Pii, "email".to_owned()))
+    );
+    assert_eq!(
+        found(scanner.scan_inbound(&personal)),
+        scan_inbound_before(&scanner, &personal)
+    );
+}

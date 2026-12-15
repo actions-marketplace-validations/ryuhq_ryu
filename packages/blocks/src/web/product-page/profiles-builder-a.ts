@@ -117,13 +117,12 @@ const SDK_PROFILE: ProductProfile = {
 		},
 		{
 			label: "Source",
-			value: "amajorai/ryu-sdk",
-			href: "https://github.com/amajorai/ryu-sdk",
+			value: "ryuhq/ryu-sdk",
+			href: "https://github.com/ryuhq/ryu-sdk",
 			external: true,
 			source: {
 				path: SDK_INDEX,
-				quote:
-					"[`amajorai/ryu-sdk` public hub](https://github.com/amajorai/ryu-sdk)",
+				quote: "[`ryuhq/ryu-sdk` public hub](https://github.com/ryuhq/ryu-sdk)",
 			},
 		},
 	],

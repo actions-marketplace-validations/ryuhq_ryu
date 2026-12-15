@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/amajorai/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; @ryu/ui
+# <img src="https://raw.githubusercontent.com/ryuhq/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; @ryu/ui
 
 > The shared Ryu design system. Part of [Ryu](../../README.md).
 

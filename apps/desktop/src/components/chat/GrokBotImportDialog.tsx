@@ -374,32 +374,3 @@ export function GrokBotImportDialog({
 		</Dialog>
 	);
 }
-
-/** The entry point shown in the Import agent setup dialog. */
-export function GrokBotImportButton({
-	disabled,
-	onImported,
-	onProjectFolder,
-	target,
-}: {
-	disabled?: boolean;
-	onImported?: () => void;
-	onProjectFolder?: (path: string) => void;
-	target: ApiTarget;
-}) {
-	const [open, setOpen] = useState(false);
-	return (
-		<>
-			<Button disabled={disabled} onClick={() => setOpen(true)} variant="ghost">
-				Import from Grok Bot
-			</Button>
-			<GrokBotImportDialog
-				onImported={onImported}
-				onOpenChange={setOpen}
-				onProjectFolder={onProjectFolder}
-				open={open}
-				target={target}
-			/>
-		</>
-	);
-}

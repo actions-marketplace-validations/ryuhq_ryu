@@ -70,8 +70,8 @@ export interface OpenSourceRepo {
  */
 export const OPEN_SOURCE_REPOS: readonly OpenSourceRepo[] = [
 	{
-		name: "amajorai/ryu",
-		href: "https://github.com/amajorai/ryu",
+		name: "ryuhq/ryu",
+		href: "https://github.com/ryuhq/ryu",
 		description: "Ryu Core and Gateway, open source so you can self-host them.",
 		licenses: ["AGPL-3.0-only", "AGPL-3.0-or-later"],
 	},

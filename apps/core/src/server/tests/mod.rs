@@ -300,3 +300,6 @@ mod agent_resource_permission_runner_tests;
 
 #[cfg(test)]
 mod llamacpp_acceleration_tests;
+
+#[cfg(test)]
+mod model_install_failure_tests;

@@ -2,6 +2,8 @@
 
 import { GlassScrimCard } from "@ryu/ui/components/glasscn/glass-scrim-card.tsx";
 import { Logo } from "@ryu/ui/components/logo";
+import { PortalContainerProvider } from "@ryu/ui/components/portal-container.tsx";
+import { useIsMobile } from "@ryu/ui/hooks/use-mobile.ts";
 import { cn } from "@ryu/ui/lib/utils";
 import {
 	type ReactNode,
@@ -146,6 +148,15 @@ export function RyuAssistantWidget({
 	const selection = usePageSelection();
 	const pageTools = useWebMcpPageTools();
 	const contextRootRef = useRef<HTMLDivElement>(null);
+	// The floating root, as state too. On phones the Ask Ryu drawer and the
+	// drawers opened inside it portal into it, so they keep the widget's colour
+	// scheme and its widget marker. Desktop overlays still portal to <body>.
+	const isPhone = useIsMobile();
+	const [floatingRoot, setFloatingRoot] = useState<HTMLDivElement | null>(null);
+	const floatingRootRef = useCallback((node: HTMLDivElement | null) => {
+		contextRootRef.current = node;
+		setFloatingRoot(node);
+	}, []);
 	const close = useCallback(() => setOpen(false), []);
 
 	const session = (
@@ -205,34 +216,36 @@ export function RyuAssistantWidget({
 				data-placement="floating"
 				data-ryu-assistant-widget="true"
 				data-ryu-color-scheme={scheme ?? undefined}
-				ref={contextRootRef}
+				ref={floatingRootRef}
 				style={schemeStyle}
 			>
-				{selectionAnnouncement}
-				{launcherPromo && !open ? (
-					<div className={cn("fixed", styles.launcherPromo)}>
-						{launcherPromo}
-					</div>
-				) : null}
-				<RyuAssistantMorph
-					bgClassName={ASSISTANT_GLASS_FILL}
-					chromeClassName={ASSISTANT_GLASS_CHROME}
-					className={cn("fixed h-10 w-10", styles.launcher)}
-					contentHeight={MORPH_CONTENT_HEIGHT}
-					contentMaxHeight="calc(100svh - 2rem - var(--ryu-assistant-launcher-lift, 0px))"
-					contentMaxWidth="calc(100vw - 2rem)"
-					contentWidth={MORPH_CONTENT_WIDTH}
-					dialogLabel="Ask Ryu"
-					isOpen={open}
-					keepContentMounted
-					onOpenChange={setOpen}
-					onTriggerIntent={preloadAssistantSession}
-					trigger={<IslandLauncherFace />}
-					triggerLabel="Open Ask Ryu"
-					triggerSkinClassName={ASSISTANT_ISLAND_LAUNCHER_SKIN}
-				>
-					{session}
-				</RyuAssistantMorph>
+				<PortalContainerProvider container={isPhone ? floatingRoot : null}>
+					{selectionAnnouncement}
+					{launcherPromo && !open ? (
+						<div className={cn("fixed", styles.launcherPromo)}>
+							{launcherPromo}
+						</div>
+					) : null}
+					<RyuAssistantMorph
+						bgClassName={ASSISTANT_GLASS_FILL}
+						chromeClassName={ASSISTANT_GLASS_CHROME}
+						className={cn("fixed h-10 w-10", styles.launcher)}
+						contentHeight={MORPH_CONTENT_HEIGHT}
+						contentMaxHeight="calc(100svh - 2rem - var(--ryu-assistant-launcher-lift, 0px))"
+						contentMaxWidth="calc(100vw - 2rem)"
+						contentWidth={MORPH_CONTENT_WIDTH}
+						dialogLabel="Ask Ryu"
+						isOpen={open}
+						keepContentMounted
+						onOpenChange={setOpen}
+						onTriggerIntent={preloadAssistantSession}
+						trigger={<IslandLauncherFace />}
+						triggerLabel="Open Ask Ryu"
+						triggerSkinClassName={ASSISTANT_ISLAND_LAUNCHER_SKIN}
+					>
+						{session}
+					</RyuAssistantMorph>
+				</PortalContainerProvider>
 			</div>
 		</AssistantColorSchemeProvider>
 	);

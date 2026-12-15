@@ -159,7 +159,7 @@ describe("EnterpriseGlance", () => {
 			expect(html).toContain(escaped(fact.label));
 			expect(html).toContain(escaped(fact.value));
 		}
-		expect(html).toContain('href="https://github.com/amajorai/ryu"');
+		expect(html).toContain('href="https://github.com/ryuhq/ryu"');
 	});
 
 	test("fact rows drop their sources", () => {

@@ -63,7 +63,7 @@ describe("agent integrations", () => {
 	test("builds an agent-specific GitHub Actions workflow", () => {
 		const output = buildGitHubActionsSnippet(AGENT_ID);
 
-		expect(output).toContain("uses: amajorai/ryu@v1");
+		expect(output).toContain("uses: ryuhq/ryu@v1");
 		expect(output).toContain("operation: run");
 		expect(output).toContain(`agent: "${AGENT_ID}"`);
 	});

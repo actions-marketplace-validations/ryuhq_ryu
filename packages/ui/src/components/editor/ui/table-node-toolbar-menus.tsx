@@ -19,7 +19,7 @@ import {
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import { EraserIcon } from "lucide-react";
 import { useEditorRef } from "platejs/react";
 import {

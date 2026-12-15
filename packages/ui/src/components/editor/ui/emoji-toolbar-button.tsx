@@ -1,6 +1,5 @@
 "use client";
 
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import type { Emoji } from "@emoji-mart/data";
 import {
 	type EmojiCategoryList,
@@ -21,6 +20,11 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@ryu/ui/components/editor/ui/tooltip.tsx";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@ryu/ui/components/popover.tsx";
 import { isNativeNumber } from "@ryu/ui/lib/native-primitive-observation.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import {
@@ -88,20 +92,21 @@ export function EmojiPopover({
 	setIsOpen,
 }: {
 	children: ReactNode;
-	control: ComponentPropsWithoutRef<typeof PopoverPrimitive.Trigger>["render"];
+	control: ComponentPropsWithoutRef<typeof PopoverTrigger>["render"];
 	isOpen: boolean;
 	setIsOpen: (open: boolean) => void;
 }) {
 	return (
-		<PopoverPrimitive.Root onOpenChange={setIsOpen} open={isOpen}>
-			<PopoverPrimitive.Trigger render={control} />
-
-			<PopoverPrimitive.Portal>
-				<PopoverPrimitive.Positioner className="z-100">
-					<PopoverPrimitive.Popup>{children}</PopoverPrimitive.Popup>
-				</PopoverPrimitive.Positioner>
-			</PopoverPrimitive.Portal>
-		</PopoverPrimitive.Root>
+		<Popover onOpenChange={setIsOpen} open={isOpen}>
+			<PopoverTrigger render={control} />
+			<PopoverContent
+				className="w-auto border-0 bg-transparent shadow-none"
+				positionerClassName="z-100"
+				spacing="flush"
+			>
+				{children}
+			</PopoverContent>
+		</Popover>
 	);
 }
 

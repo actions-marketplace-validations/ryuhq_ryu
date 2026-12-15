@@ -62,7 +62,7 @@ const MAIL_SEND = [
 const SELF_HOST_RUN = "cargo run --manifest-path backend/Cargo.toml";
 
 const MAIL_SELF_HOST = [
-	"git clone --depth 1 https://github.com/amajorai/ryu-mail.git",
+	"git clone --depth 1 https://github.com/ryuhq/ryu-mail.git",
 	"cd ryu-mail",
 	'export RYU_MAIL_API_TOKEN="$(openssl rand -hex 32)"',
 	"RYU_MAIL_MODE=standalone \\",

@@ -6,6 +6,7 @@ import {
 	migrationSourceLabel,
 	migrationSourceLogo,
 	newMigrationItems,
+	otherMigrationSources,
 	summarizeMigrationItems,
 } from "./agent-migration.ts";
 import type { ScanItem } from "./api/import.ts";
@@ -90,4 +91,46 @@ test("finds the Hermes home on Windows as well as on macOS and Linux", () => {
 	expect(joinHome("/home/ada/", ".hermes")).toBe("/home/ada/.hermes");
 	expect(hermesHomeName("C:\\Users\\ada")).toBe("AppData/Local/hermes");
 	expect(hermesHomeName("/Users/ada")).toBe(".hermes");
+});
+
+test("other sources are the homes not found, then the folder-only sources", () => {
+	const found = (source: string) => ({
+		items: [item("skill")],
+		root: `/home/u/.${source}`,
+		source,
+		warnings: [],
+	});
+	expect(otherMigrationSources([]).map((s) => s.id)).toEqual([
+		"claude",
+		"codex",
+		"cursor",
+		"openclaw",
+		"hermes",
+		"chatgpt",
+		"claude-ai",
+		"muse",
+		"persona",
+	]);
+	expect(
+		otherMigrationSources([found("claude"), found("hermes")]).map((s) => s.id)
+	).toEqual([
+		"codex",
+		"cursor",
+		"openclaw",
+		"chatgpt",
+		"claude-ai",
+		"muse",
+		"persona",
+	]);
+	// A picked ChatGPT export is listed with the found setups, so it is not
+	// offered again; a plain folder (no source) hides nothing.
+	expect(
+		otherMigrationSources([
+			found("chatgpt"),
+			{ items: [], root: "/tmp/notes", warnings: [] },
+		]).map((s) => s.id)
+	).not.toContain("chatgpt");
+	expect(
+		otherMigrationSources([{ items: [], root: "/tmp/notes", warnings: [] }])
+	).toHaveLength(9);
 });

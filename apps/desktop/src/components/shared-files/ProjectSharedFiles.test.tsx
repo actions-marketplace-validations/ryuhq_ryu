@@ -153,4 +153,30 @@ describe("ProjectFilesPage", () => {
 			container.querySelector('[data-testid="shared-files-view"]')
 		).not.toBeNull();
 	});
+
+	test("reopens a project on the view chosen there, and only there", async () => {
+		localStorage.clear();
+		await render(<ProjectFilesPage folder="/w/remember" />);
+		const shared = [...container.querySelectorAll("button")].find(
+			(element) => element.textContent === "Shared in chats"
+		);
+		await act(async () => {
+			shared?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+			await Promise.resolve();
+		});
+		act(() => root?.unmount());
+		container.remove();
+
+		// Coming back (Back, Forward or a reload) remounts the page.
+		await render(<ProjectFilesPage folder="/w/remember" />);
+		expect(
+			container.querySelector('[data-testid="shared-files-view"]')
+		).not.toBeNull();
+		act(() => root?.unmount());
+		container.remove();
+
+		await render(<ProjectFilesPage folder="/w/elsewhere" />);
+		expect(container.querySelector('[data-testid="file-tree"]')).not.toBeNull();
+		localStorage.clear();
+	});
 });

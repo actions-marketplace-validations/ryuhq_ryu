@@ -1,14 +1,14 @@
 "use client";
 import {
-	getBlockType,
-	setBlockType,
-} from "@ryu/ui/components/editor/transforms.ts";
-import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
+import {
+	getBlockType,
+	setBlockType,
+} from "@ryu/ui/components/editor/transforms.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import {
 	ChevronRightIcon,

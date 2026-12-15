@@ -42,8 +42,13 @@ FunctionEnd
 ; install folder, and Windows shell links cannot hold such a path: the next
 ; install restores it and writes Start Menu and Desktop shortcuts with an
 ; empty target. Plain paths keep every later install and uninstall working.
+; Only `\\?\X:\` (X a drive letter) and `\\?\UNC\` have a plain form; any
+; other verbatim path (`\\?\Volume{...}\`, `\\?\GLOBALROOT\...`) is kept as
+; given, since dropping its prefix would leave a relative path.
 Function RyuPlainInstallDir
   Push $0
+  Push $1
+  Push $2
   StrCpy $0 $INSTDIR 8
   StrCmp $0 "\\?\UNC\" 0 ryu_plain_drive
   StrCpy $0 $INSTDIR "" 8
@@ -52,8 +57,24 @@ Function RyuPlainInstallDir
   ryu_plain_drive:
   StrCpy $0 $INSTDIR 4
   StrCmp $0 "\\?\" 0 ryu_plain_done
+  StrCpy $0 $INSTDIR 2 5
+  StrCmp $0 ":\" 0 ryu_plain_done
+  ; StrCmp ignores case, so one pass over A to Z also matches a to z.
+  StrCpy $0 $INSTDIR 1 4
+  StrCmp $0 "" ryu_plain_done
+  StrCpy $1 "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  ryu_plain_letter:
+  StrCpy $2 $1 1
+  StrCmp $2 "" ryu_plain_done
+  StrCmp $0 $2 0 ryu_plain_next_letter
   StrCpy $INSTDIR $INSTDIR "" 4
+  Goto ryu_plain_done
+  ryu_plain_next_letter:
+  StrCpy $1 $1 "" 1
+  Goto ryu_plain_letter
   ryu_plain_done:
+  Pop $2
+  Pop $1
   Pop $0
 FunctionEnd
 

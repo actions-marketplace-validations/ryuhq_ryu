@@ -5,7 +5,7 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuSeparator,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import { Separator } from "@ryu/ui/components/editor/ui/separator.tsx";
 import {
 	Tooltip,

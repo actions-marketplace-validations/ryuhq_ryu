@@ -34,7 +34,7 @@ const GATEWAY_SECURITY = `${DOCS}/gateway/security.mdx`;
 const HOSTED_AGENTS = `${DOCS}/billing/hosted-agents.mdx`;
 const CLOUD_COMPUTERS = `${DOCS}/billing/cloud-computers.mdx`;
 const CATALOG = "packages/blocks/src/web/data/catalog/core-box.tsx";
-const RYU_REPO = "https://github.com/amajorai/ryu";
+const RYU_REPO = "https://github.com/ryuhq/ryu";
 
 const CORE_PROFILE: ProductProfile = {
 	facts: [
@@ -140,7 +140,7 @@ const CORE_PROFILE: ProductProfile = {
 			label: "Core and Gateway",
 			language: "bash",
 			code: [
-				"git clone https://github.com/amajorai/ryu",
+				"git clone https://github.com/ryuhq/ryu",
 				"cd ryu",
 				'export GATEWAY_MASTER_KEY="$(openssl rand -hex 24)"',
 				'export GATEWAY_RELAY_KEY="$(openssl rand -hex 24)"',

@@ -159,6 +159,32 @@ describe("useSharedFiles", () => {
 		expect(latest.current?.files).toEqual([]);
 	});
 
+	test("Core's own refusal is an error, never an old node", async () => {
+		const { calls, list } = fakeList();
+		const { latest } = mount({ conversationIds: ["c1", "c2"], list, target });
+		await settle(() =>
+			calls[0]?.reject(
+				new ApiError(
+					"/api/conversations/files",
+					404,
+					"conversation 'c1' not found"
+				)
+			)
+		);
+		expect(latest.current?.status).toBe("error");
+		expect(latest.current?.source).toBe("node");
+	});
+
+	test("a node with the route and no files is ready and empty", async () => {
+		const { calls, list } = fakeList();
+		const { latest } = mount({ conversationIds: ["c1", "c2"], list, target });
+		await settle(() => calls[0]?.resolve({ files: [], nextCursor: null }));
+		expect(latest.current?.status).toBe("ready");
+		expect(latest.current?.source).toBe("node");
+		expect(latest.current?.files).toEqual([]);
+		expect(latest.current?.hasMore).toBe(false);
+	});
+
 	test("an error shows, and retry loads again", async () => {
 		const { calls, list } = fakeList();
 		const { latest } = mount({ conversationIds: ["c1"], list, target });

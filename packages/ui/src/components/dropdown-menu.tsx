@@ -131,7 +131,9 @@ function DropdownMenu({
 	);
 
 	const mobileDrawerProps: ComponentProps<typeof Drawer> = {
-		onOpenChange: setOpen,
+		// The drawer's own reasons (a swipe, a tap on the scrim) carry no menu
+		// details; setOpen builds them.
+		onOpenChange: (nextOpen) => setOpen(nextOpen),
 		open,
 	};
 	if (modal !== undefined) {

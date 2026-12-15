@@ -35,9 +35,11 @@ function shot(name: string): string {
 
 async function startImport(page: Page, scenario: string): Promise<void> {
 	await page.goto(`${STORY_URL}?scenario=${scenario}`);
-	await page.getByRole("button", { name: "Claude Code", exact: true }).click();
-	await page.getByRole("button", { name: "Select all", exact: true }).click();
-	await page.getByRole("button", { name: "Import 12", exact: true }).click();
+	// The dialog found Claude Code by itself; one click imports all of it.
+	await page
+		.locator('[data-import-detected="claude"]')
+		.getByRole("button", { name: "Import 12", exact: true })
+		.click();
 }
 
 test.beforeAll(async () => {
@@ -166,21 +168,14 @@ test.describe("import agent setup as an operation", () => {
 			.poll(() => page.evaluate(() => window.importStory.mirrored()), LONG)
 			.toContain("op_theirs");
 		const dialog = page.getByRole("dialog");
-		await expect(
-			dialog.getByRole("button", { name: "Claude Code", exact: true })
-		).toBeVisible();
+		const detected = dialog.locator('[data-import-detected="claude"]');
+		await expect(detected).toBeVisible();
 		await expect(dialog.getByText("Importing…")).toHaveCount(0);
 		await expect(page.getByTestId("live-empty")).toBeVisible();
 		await page.screenshot({ path: shot("09-other-users-import.png") });
 
 		// A fresh import of the user's own runs next to it, with its own card.
-		await dialog
-			.getByRole("button", { name: "Claude Code", exact: true })
-			.click();
-		await dialog
-			.getByRole("button", { name: "Select all", exact: true })
-			.click();
-		await dialog
+		await detected
 			.getByRole("button", { name: "Import 12", exact: true })
 			.click();
 		await expect(dialog.getByText("Importing…")).toBeVisible();

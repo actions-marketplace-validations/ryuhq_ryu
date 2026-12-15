@@ -12,6 +12,27 @@ import { DrawerContent, DrawerHeader, DrawerTitle } from "./drawer.tsx";
 import { useDropdownMenuContext } from "./dropdown-menu-context.ts";
 import { usePortalContainer } from "./portal-container.tsx";
 
+interface LegacyFocusEvent {
+	preventDefault: () => void;
+}
+type LegacyFocusHandler = (event: LegacyFocusEvent) => void;
+
+/** Maps a Radix-style close auto-focus handler to a Base UI focus target. */
+function toFinalFocus(handler: LegacyFocusHandler | undefined) {
+	if (!handler) {
+		return undefined;
+	}
+	return () => {
+		let prevented = false;
+		handler({
+			preventDefault: () => {
+				prevented = true;
+			},
+		});
+		return !prevented;
+	};
+}
+
 function DropdownMenuContent({
 	align = "start",
 	alignOffset = 0,
@@ -20,6 +41,8 @@ function DropdownMenuContent({
 	className,
 	drawerLabel,
 	withBackdrop = true,
+	finalFocus,
+	onCloseAutoFocus,
 	...props
 }: MenuPrimitive.Popup.Props &
 	Pick<
@@ -30,11 +53,14 @@ function DropdownMenuContent({
 		drawerLabel?: string;
 		/** Render the shared full-window backdrop for a top-level menu. */
 		withBackdrop?: boolean;
+		/** Radix-style: call `preventDefault()` to keep focus where it is on close. */
+		onCloseAutoFocus?: LegacyFocusHandler | undefined;
 	}) {
 	const direction = useDirection();
 	const defaultDrawerLabel = useLocalizedString("Menu");
 	const backLabel = useLocalizedString("Back to previous menu");
 	const portalContainer = usePortalContainer();
+	const resolvedFinalFocus = finalFocus ?? toFinalFocus(onCloseAutoFocus);
 	const { goBack, isMobile, open, submenuPath, submenus } =
 		useDropdownMenuContext();
 	const popupRef = useRef<HTMLDivElement>(null);
@@ -65,9 +91,7 @@ function DropdownMenuContent({
 					// A menu has a title and no description; say so, so the
 					// dialog underneath does not warn about a missing one.
 					aria-describedby={undefined}
-					className={cn(
-						"!max-h-[50dvh] !w-full !max-w-none !overflow-hidden !rounded-b-none !p-3"
-					)}
+					bodyClassName="px-3 pb-3"
 					data-drawer-mode="true"
 				>
 					<DrawerHeader className="!absolute sr-only">
@@ -84,12 +108,13 @@ function DropdownMenuContent({
 						<MenuPrimitive.Popup
 							className={cn(
 								className,
-								"!max-h-[calc(50dvh-3.5rem)] !w-full !min-w-0 !max-w-none !overflow-y-auto !overflow-x-hidden !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !backdrop-blur-none text-popover-foreground outline-none **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[variant=destructive]:**:text-accent-foreground! **:data-[variant=destructive]:text-accent-foreground! **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[variant=destructive]:focus:bg-foreground/10!"
+								"!max-h-none !w-full !min-w-0 !max-w-none !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !backdrop-blur-none text-popover-foreground outline-none **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[variant=destructive]:**:text-accent-foreground! **:data-[variant=destructive]:text-accent-foreground! **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[variant=destructive]:focus:bg-foreground/10!"
 							)}
 							data-drawer-mode="true"
 							data-drawer-submenu={activeSubmenuId}
 							data-slot="dropdown-menu-content"
 							dir={direction}
+							finalFocus={resolvedFinalFocus}
 							ref={popupRef}
 							{...props}
 						>
@@ -147,6 +172,7 @@ function DropdownMenuContent({
 						className
 					)}
 					data-slot="dropdown-menu-content"
+					finalFocus={resolvedFinalFocus}
 					{...props}
 					dir={direction}
 					render={renderDropdownPopup}

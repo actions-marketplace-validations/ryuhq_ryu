@@ -158,10 +158,12 @@ pub(crate) async fn download_mmproj(
             version: filename.to_string(),
         }),
     };
-    downloads
+    let path = downloads
         .download_blocking(spec)
         .await
-        .with_context(|| format!("downloading vision adapter {filename} from {repo_id}"))
+        .with_context(|| format!("downloading vision adapter {filename} from {repo_id}"))?;
+    gguf_safety::ensure_safe_download(&path, filename)?;
+    Ok(path)
 }
 
 /// Why Core refuses an install before downloading anything: the model would not
@@ -347,6 +349,11 @@ pub async fn install_file(
         .await
         .with_context(|| format!("downloading {filename} from {repo_id}"))?;
 
+    // The Hub checksum only proves the uploader's bytes arrived. Refuse (and
+    // delete) a file with a payload after its tensors, data in its padding or a
+    // poisoned chat template before it is recorded or can ever be loaded.
+    gguf_safety::ensure_safe_download(&path, filename)?;
+
     // Auto-install the vision adapter when this repo ships a projector, binding
     // it to the model's stem (`<stem>.mmproj.gguf`) so the launch path loads it
     // automatically. Best-effort: a vision model still chats as text-only if the
@@ -358,6 +365,14 @@ pub async fn install_file(
                 Ok(p) => {
                     tracing::info!("installed vision adapter {mm_name} -> {}", p.display());
                     Some(mm_name)
+                }
+                // A booby-trapped projector condemns the repo: drop the weights
+                // too instead of installing them text-only.
+                Err(e) if gguf_safety::unsafe_model_file_in(&e).is_some() => {
+                    if let Err(error) = std::fs::remove_file(&path) {
+                        tracing::warn!("could not delete {}: {error}", path.display());
+                    }
+                    return Err(e);
                 }
                 Err(e) => {
                     tracing::warn!("vision adapter download failed for {repo_id}: {e:#}");

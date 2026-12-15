@@ -10,12 +10,12 @@ import {
 	Button,
 	buttonVariants,
 } from "@ryu/ui/components/editor/ui/button.tsx";
+import { Separator } from "@ryu/ui/components/editor/ui/separator.tsx";
 import {
 	Popover,
 	PopoverAnchor,
 	PopoverContent,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
-import { Separator } from "@ryu/ui/components/editor/ui/separator.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { cva } from "class-variance-authority";
 import { Link, Trash2Icon } from "lucide-react";
 import type { WithRequiredKey } from "platejs";
@@ -71,7 +71,7 @@ export function MediaToolbar({
 	const { props: buttonProps } = useRemoveNodeButton({ element });
 
 	return (
-		<Popover modal={false} open={open}>
+		<Popover mobile="anchored" modal={false} open={open}>
 			<PopoverAnchor>{children}</PopoverAnchor>
 
 			<PopoverContent

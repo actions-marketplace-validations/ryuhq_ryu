@@ -33,7 +33,7 @@ export interface EnterpriseFact {
 	readonly value: string;
 }
 
-const RYU_REPO = OPEN_SOURCE_REPOS.find((repo) => repo.name === "amajorai/ryu");
+const RYU_REPO = OPEN_SOURCE_REPOS.find((repo) => repo.name === "ryuhq/ryu");
 
 export const ENTERPRISE_FACTS: readonly EnterpriseFact[] = [
 	{

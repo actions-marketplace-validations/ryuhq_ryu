@@ -1,15 +1,15 @@
 "use client";
 
 import {
-	insertBlock,
-	insertInlineElement,
-} from "@ryu/ui/components/editor/transforms.ts";
-import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
+import {
+	insertBlock,
+	insertInlineElement,
+} from "@ryu/ui/components/editor/transforms.ts";
 import {
 	CalendarIcon,
 	ChevronRightIcon,

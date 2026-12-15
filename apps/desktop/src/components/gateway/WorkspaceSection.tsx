@@ -43,6 +43,10 @@ import {
 } from "@/src/lib/api/orgs.ts";
 import { NodeOrganizationBindingCard } from "./NodeOrganizationBindingCard.tsx";
 import { MemberRolesControl } from "./WorkspaceSection-member-roles.tsx";
+import {
+	type RequireTwoStepAccess,
+	WorkspaceRequireTwoStep,
+} from "./WorkspaceSection-require-two-step.tsx";
 import { LoadErrorRow, RoleBadge } from "./WorkspaceSection-role-badge.tsx";
 import { workspaceRoleSentence } from "./WorkspaceSection-role-labels.ts";
 import { RolesMatrix } from "./WorkspaceSection-roles-matrix.tsx";
@@ -52,6 +56,8 @@ const ORGANIZATIONS_URL = `${FRONTEND_URL.replace(/\/$/, "")}/organizations`;
 
 /** The RBAC permission that authorizes managing custom roles + assignments. */
 const ROLES_MANAGE: Permission = "roles.manage";
+/** The permission the server requires to change the org's sign-in policy. */
+const ACCESS_MANAGE: Permission = "access.manage";
 const NO_ACTIVE_TEAM = "__no_active_team__";
 
 /** Rank so the roster reads owner → admin → member → viewer. */
@@ -153,6 +159,13 @@ export function WorkspaceSection() {
 	});
 
 	const canManageRoles = (permissionsQuery.data ?? []).includes(ROLES_MANAGE);
+	const twoStepAccess: RequireTwoStepAccess = permissionsQuery.isError
+		? "unknown"
+		: permissionsQuery.data === undefined
+			? "pending"
+			: permissionsQuery.data.includes(ACCESS_MANAGE)
+				? "manage"
+				: "view";
 	const roles = rolesQuery.data ?? [];
 	const customRoles = roles.filter((r) => !r.builtin);
 
@@ -312,6 +325,16 @@ export function WorkspaceSection() {
 				</SettingsGroup>
 			</SettingsSection>
 
+			{activeOrg && orgId ? (
+				<WorkspaceRequireTwoStep
+					access={twoStepAccess}
+					key={orgId}
+					onRetryAccess={() => void permissionsQuery.refetch()}
+					orgId={orgId}
+					stepUp={stepUp}
+				/>
+			) : null}
+
 			<NodeOrganizationBindingCard organizations={orgs} />
 
 			{activeOrg && orgId ? (
@@ -387,13 +410,15 @@ export function WorkspaceSection() {
 								actions={
 									<Button
 										onClick={() => {
-											openExternal(ORGANIZATIONS_URL).catch((error: unknown) => {
-												toastActionError(
-													tl("Couldn't open the organizations page"),
-													error,
-													tl
-												);
-											});
+											openExternal(ORGANIZATIONS_URL).catch(
+												(error: unknown) => {
+													toastActionError(
+														tl("Couldn't open the organizations page"),
+														error,
+														tl
+													);
+												}
+											);
 										}}
 										size="sm"
 										variant="ghost"

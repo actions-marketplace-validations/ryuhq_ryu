@@ -4,6 +4,19 @@ test.describe.configure({ mode: "serial", timeout: 60_000 });
 
 const PAGE_URL = "/import-setup-dialog-interactions.html";
 
+// Every agent home the dialog looks in as it opens, in order. Only
+// ~/.claude exists on the fixture node.
+const DETECTION_PATHS = [
+	"/home/fixture/.claude",
+	"/home/fixture/.codex",
+	"/home/fixture/.cursor",
+	"/home/fixture/.openclaw",
+	"/home/fixture/.clawdbot",
+	"/home/fixture/.moltbot",
+	"/home/fixture/.hermes",
+	"/home/fixture/AppData/Local/hermes",
+];
+
 interface RecordedRequest {
 	body: unknown;
 	method: string;
@@ -23,12 +36,28 @@ interface ImportFixtureSnapshot {
 async function openPage(page: Page) {
 	await page.setViewportSize({ width: 1440, height: 1000 });
 	await page.goto(PAGE_URL);
-	await expect(
-		page.getByRole("dialog", { name: "Import agent setup" })
-	).toBeVisible();
-	await expect(
-		page.getByRole("button", { name: "Claude Code", exact: true })
-	).toBeVisible();
+	const dialog = page.getByRole("dialog", { name: "Import agent setup" });
+	await expect(dialog).toBeVisible();
+	// Detection runs by itself and lists what it found; nobody clicks Scan.
+	await expect(detectedClaude(dialog)).toBeVisible();
+	await expect(dialog.getByText("Looking for", { exact: false })).toHaveCount(
+		0
+	);
+}
+
+function detectedClaude(dialog: ReturnType<Page["getByRole"]>) {
+	return dialog.locator('[data-import-detected="claude"]');
+}
+
+/** Opens "Coming from somewhere else?" when it is closed. */
+async function openOtherSources(dialog: ReturnType<Page["getByRole"]>) {
+	const trigger = dialog.getByRole("button", {
+		name: /Coming from somewhere else\?/,
+	});
+	if ((await trigger.getAttribute("aria-expanded")) === "false") {
+		await trigger.click();
+	}
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
 }
 
 async function captureProductScreenshot(page: Page, filename: string) {
@@ -88,6 +117,21 @@ async function requestsFor(page: Page, method: string, path: string) {
 	);
 }
 
+async function scannedPaths(page: Page) {
+	return (await requestsFor(page, "POST", "/api/import/scan")).map(
+		(request) => (request.body as { path?: string } | null)?.path
+	);
+}
+
+async function folderScans(page: Page) {
+	return (await requestsFor(page, "POST", "/api/import/scan")).filter(
+		(request) =>
+			(request.body as { path?: string } | null)?.path?.startsWith(
+				"/home/fixture/Projects/"
+			)
+	);
+}
+
 function row(dialog: ReturnType<Page["getByRole"]>, name: RegExp) {
 	return dialog.getByRole("button", { name });
 }
@@ -97,11 +141,20 @@ test("scans, selects, retries, imports partial outcomes, and registers an instru
 }) => {
 	await openPage(page);
 	const dialog = page.getByRole("dialog", { name: "Import agent setup" });
-	await dialog
-		.getByRole("button", { name: "Claude Code", exact: true })
+	// The rest waits behind one closed section.
+	await expect(
+		dialog.getByRole("button", { name: /Coming from somewhere else\?/ })
+	).toHaveAttribute("aria-expanded", "false");
+	await detectedClaude(dialog)
+		.getByRole("button", { name: "Review", exact: true })
 		.click();
 	await expect(dialog.getByText(".claude", { exact: true })).toBeVisible();
 	await expect(dialog.getByText("One ignored file was skipped.")).toBeVisible();
+	// Review starts from everything Ryu does not have yet.
+	await expect(dialog.getByText("8 of 8 selected")).toBeVisible();
+	await dialog
+		.getByRole("button", { name: "Deselect all", exact: true })
+		.click();
 	await expect(dialog.getByText("0 of 8 selected")).toBeVisible();
 	for (const group of [
 		"Instructions",
@@ -117,9 +170,8 @@ test("scans, selects, retries, imports partial outcomes, and registers an instru
 		).toBeVisible();
 	}
 
-	const scanRequests = await requestsFor(page, "POST", "/api/import/scan");
-	expect(scanRequests).toHaveLength(1);
-	expect(scanRequests[0]?.body).toEqual({ path: "/home/fixture/.claude" });
+	// Review shows what detection already scanned instead of scanning again.
+	expect(await scannedPaths(page)).toEqual(DETECTION_PATHS);
 
 	await dialog.getByRole("button", { name: "Select all", exact: true }).click();
 	await expect(dialog.getByText("8 of 8 selected")).toBeVisible();
@@ -171,7 +223,10 @@ test("scans, selects, retries, imports partial outcomes, and registers an instru
 	).toBeVisible();
 	const runRequests = await requestsFor(page, "POST", "/api/import/run");
 	expect(runRequests).toHaveLength(2);
+	// The node runs the import as an operation; a retry may reuse the key.
 	const expectedRunBody = {
+		async: true,
+		idempotencyKey: expect.stringMatching(/^import-/),
 		items: [
 			{ id: "instructions/CLAUDE.md", kind: "instructions" },
 			{ id: "plugins/formatter.json", kind: "plugin" },
@@ -207,9 +262,12 @@ test("scans, selects, retries, imports partial outcomes, and registers an instru
 	await expect(dialog).toHaveCount(0);
 	await page.getByRole("button", { name: "Open Import Agent Setup" }).click();
 	await expect(dialog).toBeVisible();
-	await expect(
-		dialog.getByRole("button", { name: "Claude Code", exact: true })
-	).toBeVisible();
+	await expect(detectedClaude(dialog)).toBeVisible();
+	// Opening the dialog again looks again.
+	expect(await scannedPaths(page)).toEqual([
+		...DETECTION_PATHS,
+		...DETECTION_PATHS,
+	]);
 	await expect(dialog.getByText("Claude instructions")).toHaveCount(0);
 	await expect(dialog.getByText("Imported 1, skipped 1, failed 1")).toHaveCount(
 		0
@@ -230,6 +288,7 @@ test("browses a node folder, retries a failed scan, and Change clears the previo
 	await setFixtureFailure(page, "failedScansRemaining");
 
 	async function chooseNodeFolder(name: "AgentWorkspace" | "Docs") {
+		await openOtherSources(dialog);
 		await dialog.getByRole("button", { name: "Choose a folder…" }).click();
 		const browser = page.getByRole("dialog", {
 			name: "Add a project folder to Ryu",
@@ -246,6 +305,7 @@ test("browses a node folder, retries a failed scan, and Change clears the previo
 
 	await chooseNodeFolder("AgentWorkspace");
 	await expect(dialog.getByText("Failed to scan folder: 503")).toBeVisible();
+	await openOtherSources(dialog);
 	await expect(
 		dialog.getByRole("button", { name: "Choose a folder…" })
 	).toBeVisible();
@@ -253,7 +313,7 @@ test("browses a node folder, retries a failed scan, and Change clears the previo
 		page,
 		"import-setup-dialog-folder-scan-error-retry"
 	);
-	let scanRequests = await requestsFor(page, "POST", "/api/import/scan");
+	let scanRequests = await folderScans(page);
 	expect(scanRequests).toHaveLength(1);
 	expect(scanRequests[0]?.body).toEqual({
 		path: "/home/fixture/Projects/AgentWorkspace",
@@ -281,7 +341,7 @@ test("browses a node folder, retries a failed scan, and Change clears the previo
 	await expect(
 		dialog.getByRole("button", { name: "Import", exact: true })
 	).toBeDisabled();
-	scanRequests = await requestsFor(page, "POST", "/api/import/scan");
+	scanRequests = await folderScans(page);
 	expect(scanRequests.map((request) => request.body)).toEqual([
 		{ path: "/home/fixture/Projects/AgentWorkspace" },
 		{ path: "/home/fixture/Projects/AgentWorkspace" },

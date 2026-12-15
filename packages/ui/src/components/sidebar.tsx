@@ -232,7 +232,13 @@ function Sidebar({
 
 	if (isMobile) {
 		return (
-			<Sheet onOpenChange={setOpenMobile} open={openMobile} {...props}>
+			<Sheet
+				// The app's navigation stays a side panel on phones.
+				mobile="side"
+				onOpenChange={setOpenMobile}
+				open={openMobile}
+				{...props}
+			>
 				<SheetContent
 					className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
 					data-mobile="true"

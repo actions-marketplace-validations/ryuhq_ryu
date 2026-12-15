@@ -8,7 +8,7 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@ryu/ui/components/editor/ui/dialog.tsx";
+} from "@ryu/ui/components/dialog.tsx";
 import {
 	InputGroup,
 	InputGroupAddon,

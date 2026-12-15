@@ -336,3 +336,12 @@ fn a_scanner_with_custom_patterns_sanitizes_without_the_set() {
         Some("badge [REDACTED:EMPLOYEE_ID]")
     );
 }
+
+#[test]
+fn sanitize_keeps_no_reply_addresses_and_redacts_personal_ones() {
+    let scanner = scanner();
+    assert_eq!(
+        scanner.sanitize("Co-Authored-By: Claude <noreply@anthropic.com>, ask jane@acme.io"),
+        "Co-Authored-By: Claude <noreply@anthropic.com>, ask [REDACTED:EMAIL]"
+    );
+}
