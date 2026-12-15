@@ -11,14 +11,14 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-} from "@ryu/ui/components/editor/ui/alert-dialog.tsx";
+} from "@ryu/ui/components/alert-dialog.tsx";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import { Input } from "@ryu/ui/components/editor/ui/input.tsx";
 import {
 	AudioLinesIcon,

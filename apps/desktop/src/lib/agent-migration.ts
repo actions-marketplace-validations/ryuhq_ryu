@@ -51,7 +51,7 @@ export const MIGRATION_SOURCES: readonly MigrationSource[] = [
 	{
 		id: "codex",
 		label: "Codex",
-		logo: "codex",
+		logo: { light: "openai", dark: "openai_dark" },
 		homes: [".codex"],
 		hint: "Your ~/.codex folder",
 	},
@@ -184,6 +184,25 @@ export function summarizeMigrationItems(items: readonly ScanItem[]): string {
 		parts.push(tl("saved context"));
 	}
 	return parts.join(" · ");
+}
+
+/**
+ * The sources that are not among `listed` scans, in catalog order: agent
+ * homes detection did not find, then every source that only comes as a
+ * picked folder (an export download, a folder of notes). These are the
+ * choices kept behind "Coming from somewhere else?".
+ */
+export function otherMigrationSources(
+	listed: readonly ScanResult[]
+): MigrationSource[] {
+	const shown = new Set(listed.map((scan) => scan.source));
+	const homes = MIGRATION_SOURCES.filter(
+		(source) => source.homes && !shown.has(source.id)
+	);
+	const folders = MIGRATION_SOURCES.filter(
+		(source) => !(source.homes || shown.has(source.id))
+	);
+	return [...homes, ...folders];
 }
 
 /** Items a migration should import: everything not already present in Ryu. */

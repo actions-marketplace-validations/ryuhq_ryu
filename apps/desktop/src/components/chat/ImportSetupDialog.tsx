@@ -1,13 +1,13 @@
 // apps/desktop/src/components/chat/ImportSetupDialog.tsx
 //
-// Import agent *setup* from a scanned local folder into Ryu, the setup-side
-// companion to `ImportThreadsDialog` (which imports conversations). Point at a
-// folder (a project directory, or an agent config root like ~/.claude,
-// ~/.cursor, ~/.codex, ~/.openclaw, ~/.hermes), scan it, pick what to bring over
-// (instructions, skills, MCP servers, plugins, agents, slash commands, and
-// memories),
-// and import the selection into
-// Ryu's own stores.
+// Import agent *setup* into Ryu, the setup-side companion to
+// `ImportThreadsDialog` (which imports conversations). The dialog looks for
+// Claude Code, Codex, Cursor, OpenClaw, and Hermes on the node as soon as it
+// opens and offers each setup it finds for a one-click import or a review;
+// every other way in (a source that was not found, an export folder, any other
+// folder, a Grok Bot zip) waits in one closed section. A reviewed or picked
+// folder opens the item picker (instructions, skills, MCP servers, plugins,
+// agents, slash commands, and memories).
 //
 // Read-only + additive against the source: imports never modify the folder they
 // read from.
@@ -18,12 +18,11 @@
 // again. A node without the operations service still runs the batch inside
 // the request, and those results are shown from component state as before.
 
-import { FolderOpenIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { SvglIcon } from "@ryu/blocks/web/svgl-icon.tsx";
 import { useLiteralMessages } from "@ryu/i18n/react";
-import { Badge } from "@ryu/ui/components/badge.tsx";
 import { Button } from "@ryu/ui/components/button.tsx";
-import { Checkbox } from "@ryu/ui/components/checkbox.tsx";
 import {
 	Dialog,
 	DialogContent,
@@ -32,48 +31,105 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@ryu/ui/components/dialog.tsx";
-import { Empty, EmptyDescription } from "@ryu/ui/components/empty.tsx";
-import { ScrollArea } from "@ryu/ui/components/scroll-area.tsx";
 import { Spinner } from "@ryu/ui/components/spinner.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	MigrationDetectionNotice,
+	MigrationSourceList,
+} from "@/src/components/onboarding/MigrationSourceList.tsx";
 import { useImportOperations } from "@/src/hooks/useImportOperations.ts";
-import { hermesHomeName, joinHome } from "@/src/lib/agent-migration.ts";
+import { useMigrationDetection } from "@/src/hooks/useMigrationDetection.ts";
+import {
+	migrationSourceLabel,
+	migrationSourceLogo,
+	newMigrationItems,
+	summarizeMigrationItems,
+} from "@/src/lib/agent-migration.ts";
 import type { ApiTarget } from "@/src/lib/api/client.ts";
 import {
-	groupScanItems,
 	type ImportOutcome,
 	type ScanItem,
 	type ScanResult,
 	scanImportFolder,
 } from "@/src/lib/api/import.ts";
-import { listDirectory } from "@/src/lib/api/workspace.ts";
-import {
-	scanItemDetail,
-	scanItemTitle,
-	scanWarnings,
-} from "@/src/lib/import-scan-text.ts";
+import { scanWarnings } from "@/src/lib/import-scan-text.ts";
 import { useWorkspaceStore } from "@/src/store/useWorkspaceStore.ts";
-import { GrokBotImportButton } from "./GrokBotImportDialog.tsx";
+import { GrokBotImportDialog } from "./GrokBotImportDialog.tsx";
 import {
 	ImportOperationActions,
 	ImportOperationStatus,
 	ImportOutcomeTotals,
 } from "./ImportOperationStatus.tsx";
+import { ImportSetupItemPicker } from "./ImportSetupItemPicker.tsx";
 import { NodeFolderBrowser } from "./NodeFolderBrowser.tsx";
-
-/** Common agent config roots offered as one-click scan targets. */
-const AGENT_CONFIG_ROOTS: { key: string; label: string }[] = [
-	{ key: ".claude", label: "Claude Code" },
-	{ key: ".cursor", label: "Cursor" },
-	{ key: ".codex", label: "Codex" },
-	{ key: ".openclaw", label: "OpenClaw" },
-	{ key: ".hermes", label: "Hermes" },
-];
 
 const PATH_SEP = /[\\/]/;
 
 /** The key under which the operations store remembers this dialog's import. */
 const IMPORT_SETUP_SURFACE = "import-setup";
+
+/** A setup detection found: what it holds, Import for all of it, or Review. */
+function DetectedSetupRow({
+	disabled,
+	onImport,
+	onReview,
+	scan,
+}: {
+	disabled: boolean;
+	onImport: () => void;
+	onReview: () => void;
+	scan: ScanResult;
+}) {
+	const tl = useLiteralMessages();
+	const pending = newMigrationItems(scan);
+	const logo = migrationSourceLogo(scan.source);
+	return (
+		<div
+			className="mb-2 flex flex-wrap items-center gap-3 rounded-xl bg-muted/40 p-3"
+			data-import-detected={scan.source ?? "folder"}
+		>
+			<span aria-hidden="true" className="flex size-4 shrink-0 items-center">
+				{logo ? <SvglIcon size={16} spec={logo} /> : null}
+			</span>
+			<span className="flex min-w-0 flex-1 basis-40 flex-col">
+				<span className="font-medium text-sm">
+					{migrationSourceLabel(scan.source)}
+				</span>
+				<span
+					className="truncate text-muted-foreground/70 text-xs"
+					title={scan.root}
+				>
+					{scan.root}
+				</span>
+				<span className="text-pretty text-detail text-muted-foreground">
+					{pending.length > 0
+						? summarizeMigrationItems(pending)
+						: "Everything here is already in Ryu"}
+				</span>
+			</span>
+			<span className="flex shrink-0 items-center gap-2">
+				<Button
+					disabled={disabled}
+					onClick={onReview}
+					size="sm"
+					variant="ghost"
+				>
+					Review
+				</Button>
+				{pending.length > 0 ? (
+					<Button disabled={disabled} onClick={onImport} size="sm">
+						{tl("Import {selectedCount}", {
+							selectedCount: String(pending.length),
+						})}
+					</Button>
+				) : null}
+			</span>
+		</div>
+	);
+}
+
+const idsOf = (items: readonly ScanItem[]) =>
+	new Set(items.map((item) => item.id));
 
 export function ImportSetupDialog({
 	open,
@@ -94,9 +150,12 @@ export function ImportSetupDialog({
 	const imports = useImportOperations(target, IMPORT_SETUP_SURFACE);
 	const startImports = imports.start;
 	// An import the node runs (or ran) for this dialog. While there is one the
-	// dialog shows it instead of the folder picker.
+	// dialog shows it instead of the sources.
 	const showOperation = imports.operations.length > 0;
+	// Looks again every time the dialog opens, so a setup made meanwhile shows.
+	const detection = useMigrationDetection(target, open);
 	const [browseOpen, setBrowseOpen] = useState(false);
+	const [grokOpen, setGrokOpen] = useState(false);
 	const [folder, setFolder] = useState<string | null>(null);
 	const [items, setItems] = useState<ScanItem[]>([]);
 	const [scanNotes, setScanNotes] = useState<
@@ -108,10 +167,7 @@ export function ImportSetupDialog({
 	const [error, setError] = useState<string | null>(null);
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [outcomes, setOutcomes] = useState<ImportOutcome[] | null>(null);
-	const [quickTargets, setQuickTargets] = useState<string[] | null>(null);
 
-	// Reset state when the dialog reopens, and pre-resolve the home directory so
-	// the one-click agent-root chips can offer real paths.
 	useEffect(() => {
 		if (!open) {
 			return;
@@ -122,22 +178,17 @@ export function ImportSetupDialog({
 		setError(null);
 		setSelected(new Set());
 		setOutcomes(null);
-		listDirectory(target)
-			.then((listing) => {
-				setQuickTargets(
-					AGENT_CONFIG_ROOTS.map((r) =>
-						joinHome(
-							listing.home,
-							r.key === ".hermes" ? hermesHomeName(listing.home) : r.key
-						)
-					)
-				);
-			})
-			.catch(() => {
-				// The chips are only a shortcut; "Choose a folder" still works.
-				setQuickTargets(null);
-			});
-	}, [open, target]);
+	}, [open]);
+
+	// A detected setup was already scanned; reviewing it must not scan again.
+	const showScan = useCallback((scan: ScanResult, chosen: Set<string>) => {
+		setFolder(scan.root);
+		setItems(scan.items);
+		setScanNotes(scan);
+		setSelected(chosen);
+		setOutcomes(null);
+		setError(null);
+	}, []);
 
 	// Reports its own failure in `error`, so callers can drop the promise.
 	const scanFolder = useCallback(
@@ -149,9 +200,7 @@ export function ImportSetupDialog({
 			setOutcomes(null);
 			try {
 				const result = await scanImportFolder(target, path);
-				setFolder(result.root);
-				setItems(result.items);
-				setScanNotes(result);
+				showScan(result, new Set());
 			} catch (e) {
 				setError(e instanceof Error ? e.message : "Failed to scan folder");
 				setItems([]);
@@ -159,82 +208,64 @@ export function ImportSetupDialog({
 				setScanning(false);
 			}
 		},
-		[target]
+		[showScan, target]
 	);
 
 	const handleBrowseSelect = useCallback(
-		(selected: string) => {
+		(path: string) => {
 			setBrowseOpen(false);
-			scanFolder(selected).catch(() => undefined);
+			scanFolder(path).catch(() => undefined);
 		},
 		[scanFolder]
 	);
 
-	const toggleItem = useCallback((id: string) => {
-		setSelected((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) {
-				next.delete(id);
-			} else {
-				next.add(id);
-			}
-			return next;
-		});
-	}, []);
-
-	const toggleKind = useCallback((ids: string[]) => {
-		setSelected((prev) => {
-			const next = new Set(prev);
-			const allSelected = ids.every((id) => next.has(id));
-			for (const id of ids) {
-				if (allSelected) {
-					next.delete(id);
-				} else {
-					next.add(id);
+	const runImport = useCallback(
+		async (path: string, chosen: readonly ScanItem[]) => {
+			setImporting(true);
+			setError(null);
+			try {
+				// The node answers at once and runs the import as an operation; it
+				// then shows up in `imports`. Only an older node answers with the
+				// results of the whole batch. Imported instruction folders are
+				// registered as workspace projects in both cases.
+				const plain = await startImports([
+					{ path, items: chosen.map((i) => ({ kind: i.kind, id: i.id })) },
+				]);
+				if (plain.length > 0) {
+					setOutcomes(plain);
+					if (plain.some((r) => r.folderPath)) {
+						onImported?.();
+					}
 				}
+			} catch (e) {
+				setError(e instanceof Error ? e.message : "Failed to import");
+			} finally {
+				setImporting(false);
 			}
-			return next;
-		});
-	}, []);
+		},
+		[startImports, onImported]
+	);
 
-	const allSelected = items.length > 0 && selected.size === items.length;
-	const toggleAll = useCallback(() => {
-		setSelected((prev) =>
-			prev.size === items.length ? new Set() : new Set(items.map((i) => i.id))
-		);
-	}, [items]);
-
-	const handleImport = useCallback(async () => {
+	const handleImport = useCallback(() => {
 		if (!folder || importing || selected.size === 0) {
 			return;
 		}
-		setImporting(true);
-		setError(null);
-		try {
-			// The node answers at once and runs the import as an operation; it
-			// then shows up in `imports`. Only an older node answers with the
-			// results of the whole batch. Imported instruction folders are
-			// registered as workspace projects in both cases.
-			const plain = await startImports([
-				{
-					path: folder,
-					items: items
-						.filter((i) => selected.has(i.id))
-						.map((i) => ({ kind: i.kind, id: i.id })),
-				},
-			]);
-			if (plain.length > 0) {
-				setOutcomes(plain);
-				if (plain.some((r) => r.folderPath)) {
-					onImported?.();
-				}
-			}
-		} catch (e) {
-			setError(e instanceof Error ? e.message : "Failed to import");
-		} finally {
-			setImporting(false);
-		}
-	}, [folder, importing, selected, items, startImports, onImported]);
+		runImport(
+			folder,
+			items.filter((i) => selected.has(i.id))
+		).catch(() => undefined);
+	}, [folder, importing, selected, items, runImport]);
+
+	// One click brings over everything Ryu does not have yet; the picker then
+	// shows those items and their results, the same as after Review + Import.
+	const importDetected = useCallback(
+		(scan: ScanResult) => {
+			const pending = newMigrationItems(scan);
+			showScan(scan, idsOf(pending));
+			runImport(scan.root, pending).catch(() => undefined);
+		},
+		[runImport, showScan]
+	);
 
 	// Tell the owner once when an import that ran as an operation brought in a
 	// project folder. The folders themselves are registered by the hook.
@@ -253,65 +284,62 @@ export function ImportSetupDialog({
 		}
 	}, [imports.settled, imports.operations, imports.outcomes, onImported]);
 
-	const groups = groupScanItems(items);
 	const folderName = folder ? folder.split(PATH_SEP).at(-1) || folder : null;
+	const busy = scanning || importing;
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-w-lg">
+			{/* The open "Coming from somewhere else?" list is taller than a short
+			    window, so the dialog scrolls inside the window instead of past it. */}
+			<DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>Import agent setup</DialogTitle>
 					<DialogDescription>
-						Scan a folder and bring its agent setup into Ryu: instructions,
-						skills, MCP servers, plugins, agents, slash commands, and memories
-						from Claude Code, Codex, Cursor, OpenClaw, Hermes, or Muse. Your
-						files are never modified.
+						Bring instructions, skills, MCP servers, plugins, agents, slash
+						commands, and memories into Ryu. Setups found on this node are
+						listed first; anything else comes from a folder. Your files are
+						never modified.
 					</DialogDescription>
 				</DialogHeader>
 
-				{/* Pick a folder (one-click agent config roots, or browse). */}
 				{!(folder || scanning || showOperation) && (
-					<div className="flex flex-col gap-2">
-						{quickTargets && (
-							<div className="flex flex-wrap items-center gap-2">
-								<span className="text-muted-foreground text-xs">
-									Scan your:
-								</span>
-								{quickTargets.map((path, idx) => (
-									<Button
-										disabled={scanning || importing}
-										key={path}
-										onClick={() => scanFolder(path).catch(() => undefined)}
-										size="sm"
-										variant="ghost"
-									>
-										{AGENT_CONFIG_ROOTS[idx]?.label}
-									</Button>
-								))}
-							</div>
-						)}
-						<Button
-							disabled={scanning || importing}
-							onClick={() => setBrowseOpen(true)}
-							variant="secondary"
-						>
-							<HugeiconsIcon
-								className="size-4 shrink-0"
-								icon={FolderOpenIcon}
-							/>
-							Choose a folder…
-						</Button>
-						<GrokBotImportButton
-							disabled={scanning || importing}
-							onImported={onImported}
-							onProjectFolder={addProjectFolder}
-							target={target}
+					<div className="flex min-w-0 flex-col gap-3">
+						<MigrationDetectionNotice
+							detection={detection}
+							disabled={busy}
+							foundCount={detection.scans.length}
+						/>
+						<MigrationSourceList
+							detecting={detection.status === "detecting"}
+							disabled={busy}
+							extraOptions={[
+								{
+									id: "grok-bot",
+									label: tl("Import from Grok Bot"),
+									onSelect: () => setGrokOpen(true),
+								},
+							]}
+							found={detection.scans}
+							onChooseFolder={() => setBrowseOpen(true)}
+							renderFound={(scan) => (
+								<DetectedSetupRow
+									disabled={busy}
+									onImport={() => importDetected(scan)}
+									onReview={() =>
+										showScan(scan, idsOf(newMigrationItems(scan)))
+									}
+									scan={scan}
+								/>
+							)}
 						/>
 					</div>
 				)}
 
 				{scanning && (
-					<div className="flex h-48 items-center justify-center gap-3 text-muted-foreground text-sm">
+					<div
+						className="flex h-48 items-center justify-center gap-3 text-muted-foreground text-sm"
+						role="status"
+					>
 						<Spinner />
 						Scanning…
 					</div>
@@ -355,103 +383,12 @@ export function ImportSetupDialog({
 							</p>
 						)}
 
-						{items.length > 0 && (
-							<div className="flex items-center justify-between px-1">
-								<button
-									className="flex items-center gap-2.5 rounded-lg py-1 text-start text-muted-foreground text-xs transition-colors hover:text-foreground"
-									disabled={importing}
-									onClick={toggleAll}
-									type="button"
-								>
-									<Checkbox
-										checked={allSelected}
-										className="pointer-events-none shrink-0"
-										tabIndex={-1}
-									/>
-									{allSelected ? "Deselect all" : "Select all"}
-								</button>
-								<span className="text-muted-foreground text-xs tabular-nums">
-									{tl("{selectedCount} of {totalCount} selected", {
-										selectedCount: String(selected.size),
-										totalCount: String(items.length),
-									})}
-								</span>
-							</div>
-						)}
-
-						{items.length === 0 ? (
-							<Empty spacing="compact">
-								<EmptyDescription>
-									Nothing importable found in this folder.
-								</EmptyDescription>
-							</Empty>
-						) : (
-							<ScrollArea className="h-72 min-w-0">
-								<div className="flex flex-col gap-3 pe-2">
-									{groups.map((group) => (
-										<section key={group.kind}>
-											<div className="flex items-center justify-between px-1 pb-1">
-												<h4 className="font-medium text-foreground text-sm">
-													{group.label}
-												</h4>
-												<button
-													className="text-muted-foreground text-xs hover:text-foreground"
-													disabled={importing}
-													onClick={() =>
-														toggleKind(group.items.map((i) => i.id))
-													}
-													type="button"
-												>
-													{group.items.every((i) => selected.has(i.id))
-														? "Deselect"
-														: "Select"}
-												</button>
-											</div>
-											<ul className="flex flex-col gap-0.5">
-												{group.items.map((item) => (
-													<li key={item.id}>
-														<button
-															aria-pressed={selected.has(item.id)}
-															className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start transition-colors hover:bg-muted disabled:opacity-50"
-															disabled={importing}
-															onClick={() => toggleItem(item.id)}
-															type="button"
-														>
-															<Checkbox
-																checked={selected.has(item.id)}
-																className="pointer-events-none shrink-0"
-																tabIndex={-1}
-															/>
-															<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-																<span
-																	className="truncate font-medium text-foreground text-sm"
-																	title={scanItemTitle(item, tl)}
-																>
-																	{scanItemTitle(item, tl)}
-																</span>
-																{item.detail && (
-																	<span
-																		className="truncate text-muted-foreground text-xs"
-																		title={scanItemDetail(item, tl)}
-																	>
-																		{scanItemDetail(item, tl)}
-																	</span>
-																)}
-															</span>
-															{item.alreadyExists && (
-																<Badge variant="secondary">
-																	Already imported
-																</Badge>
-															)}
-														</button>
-													</li>
-												))}
-											</ul>
-										</section>
-									))}
-								</div>
-							</ScrollArea>
-						)}
+						<ImportSetupItemPicker
+							disabled={importing}
+							items={items}
+							onSelectedChange={setSelected}
+							selected={selected}
+						/>
 
 						{outcomes && (
 							<div className="flex flex-col gap-1 text-sm">
@@ -471,7 +408,8 @@ export function ImportSetupDialog({
 					</Button>
 					{showOperation ? (
 						<ImportOperationActions onError={setError} view={imports} />
-					) : (
+					) : null}
+					{!showOperation && folder ? (
 						<Button
 							disabled={selected.size === 0 || scanning}
 							loading={importing}
@@ -483,7 +421,7 @@ export function ImportSetupDialog({
 									})
 								: "Import"}
 						</Button>
-					)}
+					) : null}
 				</DialogFooter>
 			</DialogContent>
 
@@ -491,6 +429,13 @@ export function ImportSetupDialog({
 				onOpenChange={setBrowseOpen}
 				onSelect={handleBrowseSelect}
 				open={browseOpen}
+			/>
+			<GrokBotImportDialog
+				onImported={onImported}
+				onOpenChange={setGrokOpen}
+				onProjectFolder={addProjectFolder}
+				open={grokOpen}
+				target={target}
 			/>
 		</Dialog>
 	);

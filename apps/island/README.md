@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/amajorai/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; Ryu Island
+# <img src="https://raw.githubusercontent.com/ryuhq/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; Ryu Island
 
 > The dynamic-island context companion overlay. Part of [Ryu](../../README.md).
 

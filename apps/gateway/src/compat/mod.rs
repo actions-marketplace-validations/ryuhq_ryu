@@ -21,6 +21,7 @@
 //! providers' `ryu_content_blocks` convention).
 
 pub mod anthropic;
+pub mod anthropic_count;
 pub mod gemini;
 pub mod responses;
 pub mod responses_tools;

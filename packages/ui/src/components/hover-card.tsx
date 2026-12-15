@@ -1,15 +1,62 @@
 "use client";
 
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 import { useDirection } from "@ryu/ui/components/direction.tsx";
 import { isNativeFunction } from "@ryu/ui/lib/native-primitive-observation.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
+import type { ReactNode } from "react";
 import { z } from "zod";
+import { useIsMobile } from "../hooks/use-mobile.ts";
+import {
+	DrawerSurface,
+	OverlayDrawerContext,
+	useOverlayIsDrawer,
+} from "./drawer-surface.tsx";
 import { usePortalContainer } from "./portal-container.tsx";
 
-function HoverCard({ ...props }: PreviewCardPrimitive.Root.Props) {
-	return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />;
+/*
+ * A phone has no hover. By default a hover card stays a desktop-only preview
+ * there, because its trigger has a tap action of its own (a sidebar row, a
+ * link, a model row). `mobile="drawer"` is for cards that are the only way to
+ * read their content (stats, citations, a context meter with no breakdown): on
+ * phones a tap opens that content in the shared bottom drawer.
+ */
+function HoverCard({
+	mobile = "hover",
+	...props
+}: PreviewCardPrimitive.Root.Props & {
+	mobile?: "hover" | "drawer" | undefined;
+}) {
+	const isMobile = useIsMobile();
+	if (isMobile && mobile === "drawer") {
+		const { open, defaultOpen, onOpenChange, children } = props;
+		return (
+			<OverlayDrawerContext.Provider value={true}>
+				<DrawerPrimitive.Root
+					data-slot="hover-card"
+					defaultOpen={defaultOpen}
+					onOpenChange={(nextOpen, details) => {
+						// SAFETY: callers only read open, reason and event, which the
+						// drawer and the preview card details share.
+						onOpenChange?.(
+							nextOpen,
+							details as unknown as PreviewCardPrimitive.Root.ChangeEventDetails
+						);
+					}}
+					open={open}
+				>
+					{children}
+				</DrawerPrimitive.Root>
+			</OverlayDrawerContext.Provider>
+		);
+	}
+	return (
+		<OverlayDrawerContext.Provider value={false}>
+			<PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
+		</OverlayDrawerContext.Provider>
+	);
 }
 
 /** Class callbacks receive the native PreviewCard state once; legacy citation
@@ -54,6 +101,7 @@ function HoverCardTrigger({
 	interactive?: boolean;
 	contextTone?: "warning" | "destructive";
 }) {
+	const isDrawer = useOverlayIsDrawer();
 	let triggerProps = props;
 	if (appearance === "statistics") {
 		const classes = z.string().safeParse(props.className);
@@ -97,6 +145,24 @@ function HoverCardTrigger({
 			className: mergeCitationTriggerClasses(props.className, recipe),
 		};
 	}
+	if (isDrawer) {
+		// A tap opens the drawer; the hover timing does not apply.
+		const {
+			delay: _delay,
+			closeDelay: _closeDelay,
+			handle: _handle,
+			payload: _payload,
+			...drawerTriggerProps
+		} = triggerProps;
+		return (
+			<DrawerPrimitive.Trigger
+				data-slot="hover-card-trigger"
+				// SAFETY: the same element props; only the state handed to class
+				// callbacks differs, and both carry `open`.
+				{...(drawerTriggerProps as DrawerPrimitive.Trigger.Props)}
+			/>
+		);
+	}
 	return (
 		<PreviewCardPrimitive.Trigger
 			data-slot="hover-card-trigger"
@@ -125,6 +191,33 @@ function HoverCardContent({
 		"align" | "alignOffset" | "anchor" | "side" | "sideOffset"
 	>) {
 	const direction = useDirection();
+	const isDrawer = useOverlayIsDrawer();
+	if (isDrawer) {
+		const { children, ...popupProps } = props;
+		return (
+			<DrawerSurface
+				data-slot="hover-card-content"
+				// SAFETY: the same element props; only the state handed to class
+				// callbacks differs.
+				{...(popupProps as DrawerPrimitive.Popup.Props)}
+			>
+				<div
+					className={cn(
+						"w-full p-4 pt-1 text-sm",
+						typography === "compact" && "text-xs",
+						// The drawer card owns the width, frame and padding.
+						appearance === "citation-popup" && "p-0 pb-2",
+						spacing === "conversation-preview" && "p-1",
+						typeof className === "string" ? className : undefined,
+						"!w-full !max-w-none !rounded-none !border-0 !bg-transparent !shadow-none"
+					)}
+					data-slot="hover-card-body"
+				>
+					{children as ReactNode}
+				</div>
+			</DrawerSurface>
+		);
+	}
 	return (
 		<PreviewCardPrimitive.Portal
 			container={usePortalContainer()}

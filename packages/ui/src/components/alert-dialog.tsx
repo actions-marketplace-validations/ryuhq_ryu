@@ -1,19 +1,61 @@
 "use client";
 
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { useLocalizedText } from "@ryu/i18n/react";
 import { Button } from "@ryu/ui/components/button.tsx";
 import { useDirection } from "@ryu/ui/components/direction.tsx";
 
 import { cn } from "@ryu/ui/lib/utils.ts";
 import type * as React from "react";
+import { useIsMobile } from "../hooks/use-mobile.ts";
+import {
+	DrawerSurface,
+	OverlayDrawerContext,
+	useOverlayIsDrawer,
+} from "./drawer-surface.tsx";
 import { usePortalContainer } from "./portal-container.tsx";
 
-const MOBILE_DRAWER_CONTENT_CLASSES =
-	"max-sm:!inset-x-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!start-0 max-sm:!w-full max-sm:!max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!rounded-t-4xl max-sm:!rounded-b-none max-sm:!max-h-[calc(100dvh-0.5rem)] max-sm:!overflow-y-auto max-sm:data-open:slide-in-from-bottom-4 max-sm:data-closed:slide-out-to-bottom-4 max-sm:data-open:zoom-in-100 max-sm:data-closed:zoom-out-100";
-
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+/*
+ * Credenza pattern: a centred alert dialog on desktop and iPad, a bottom
+ * drawer on phones. A tap outside never dismisses it (an alert waits for an
+ * answer); Escape, the cancel button and a swipe down still do. Every
+ * AlertDialog part except Root is the Dialog part, so they all work under the
+ * drawer root.
+ */
+function AlertDialog({
+	onOpenChange,
+	...props
+}: AlertDialogPrimitive.Root.Props) {
+	const isMobile = useIsMobile();
+	if (isMobile) {
+		return (
+			<OverlayDrawerContext.Provider value={true}>
+				<DrawerPrimitive.Root
+					data-slot="alert-dialog"
+					disablePointerDismissal
+					onOpenChange={(open, details) => {
+						// SAFETY: the drawer reports the alert dialog reasons plus
+						// "swipe"; callers only read open, reason and event.
+						onOpenChange?.(
+							open,
+							details as AlertDialogPrimitive.Root.ChangeEventDetails
+						);
+					}}
+					{...props}
+				/>
+			</OverlayDrawerContext.Provider>
+		);
+	}
+	return (
+		<OverlayDrawerContext.Provider value={false}>
+			<AlertDialogPrimitive.Root
+				data-slot="alert-dialog"
+				onOpenChange={onOpenChange}
+				{...props}
+			/>
+		</OverlayDrawerContext.Provider>
+	);
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -57,24 +99,44 @@ function AlertDialogContent({
 	size?: "default" | "sm";
 }) {
 	const direction = useDirection();
+	const isDrawer = useOverlayIsDrawer();
+	if (isDrawer) {
+		return (
+			<DrawerSurface
+				data-drawer-mode="true"
+				data-size={size}
+				data-slot="alert-dialog-content"
+				role="alertdialog"
+				// SAFETY: the alert dialog and drawer popups take the same element
+				// props; only the state handed to style/render callbacks differs.
+				{...(props as DrawerPrimitive.Popup.Props)}
+			>
+				<div
+					className={cn(
+						"group/alert-dialog-content grid w-full gap-4 p-4 pt-2",
+						className
+					)}
+					data-size={size}
+					data-slot="alert-dialog-body"
+				>
+					{children}
+				</div>
+			</DrawerSurface>
+		);
+	}
 	return (
 		<AlertDialogPortal>
 			<AlertDialogOverlay />
 			<AlertDialogPrimitive.Popup
 				className={cn(
 					"group/alert-dialog-content data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-popover p-4 text-popover-foreground shadow-xl outline-none duration-(--modal-open-dur) ease-(--modal-ease) data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-closed:animate-out data-open:animate-in data-closed:duration-(--modal-close-dur) data-[size=default]:sm:max-w-md",
-					className,
-					MOBILE_DRAWER_CONTENT_CLASSES
+					className
 				)}
 				data-size={size}
 				data-slot="alert-dialog-content"
 				{...props}
 				dir={direction}
 			>
-				<div
-					aria-hidden="true"
-					className="mx-auto mb-1 hidden h-1.5 w-16 shrink-0 rounded-full bg-muted max-sm:block"
-				/>
 				{children}
 			</AlertDialogPrimitive.Popup>
 		</AlertDialogPortal>

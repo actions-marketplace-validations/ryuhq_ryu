@@ -36,6 +36,34 @@ const installCalls = (page: Page) =>
 const release = (page: Page) =>
 	page.evaluate(() => window.__providerProof?.release());
 
+// The luminance (0 to 255) of the settings card behind the list, as painted:
+// every background from the page down to the list, composited in order. Null
+// when the browser rejects one of the colours, so a check never passes on an
+// unpainted pixel.
+const cardLuminance = (page: Page) =>
+	page.evaluate(() => {
+		const ctx = document.createElement("canvas").getContext("2d");
+		const field = document.querySelector('[data-slot="provider-field"]');
+		if (!(ctx && field)) {
+			return null;
+		}
+		const fills: string[] = [];
+		for (let el: Element | null = field; el; el = el.parentElement) {
+			fills.unshift(getComputedStyle(el).backgroundColor);
+		}
+		const sentinel = "#fe0102";
+		for (const fill of fills) {
+			ctx.fillStyle = sentinel;
+			ctx.fillStyle = fill;
+			if (ctx.fillStyle === sentinel) {
+				return null;
+			}
+			ctx.fillRect(0, 0, 1, 1);
+		}
+		const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	});
+
 const shot = async (page: Page, name: string) => {
 	mkdirSync(PROOF_DIR, { recursive: true });
 	await page.screenshot({
@@ -75,6 +103,18 @@ test.describe("engine list of the bot editor", () => {
 				page.locator('[data-slot="found-first-others-count"]')
 			).toHaveText("5");
 			await expect(row(page, "acp:goose")).toBeHidden();
+			// The theme sits on <html> as in the app, so the card takes the
+			// theme's own surface: near black in dark (a light-derived card read
+			// as mid grey there), near white in light.
+			const luminance = await cardLuminance(page);
+			expect(luminance).not.toBeNull();
+			if (theme === "dark") {
+				await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+				expect(luminance).toBeLessThan(64);
+			} else {
+				await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+				expect(luminance).toBeGreaterThan(200);
+			}
 			await shot(page, `engine-list-collapsed-${theme}`);
 
 			await others(page).click();
@@ -246,10 +286,14 @@ test.describe("engine list of the bot editor", () => {
 		await open(page, "?locale=ar");
 		await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 		await others(page).click();
-		// The English state word is gone from a row that has a translation.
+		// The state words come from the official Arabic catalog, not English.
+		await expect(row(page, "acp:codex")).toContainText(
+			"موجود على هذا الكمبيوتر"
+		);
 		await expect(row(page, "acp:codex")).not.toContainText(
 			"Found on this computer"
 		);
+		await expect(row(page, "acp:goose")).toContainText("غير مثبّت");
 		expect(await installCalls(page)).toEqual([]);
 		await shot(page, "right-to-left-ar");
 	});

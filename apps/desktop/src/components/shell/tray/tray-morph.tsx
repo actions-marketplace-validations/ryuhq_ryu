@@ -1,10 +1,16 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useDirection } from "@ryu/ui/components/direction.tsx";
 import {
+	Drawer,
+	DrawerContent,
+	DrawerTitle,
+} from "@ryu/ui/components/drawer.tsx";
+import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@ryu/ui/components/tooltip.tsx";
+import { useIsMobile } from "@ryu/ui/hooks/use-mobile.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import type { CSSProperties as LayoutCSSProperties } from "react";
 import {
@@ -111,6 +117,7 @@ export function TrayMorph({
 	placement?: TrayPlacement;
 	renderTrigger?: (props: TrayTriggerRenderProps) => ReactElement;
 }) {
+	const isMobile = useIsMobile();
 	const panelId = useId();
 	const rootRef = useRef<HTMLDivElement | null>(null);
 	const boxRef = useRef<HTMLDivElement | null>(null);
@@ -125,8 +132,9 @@ export function TrayMorph({
 	// there is no Base UI popover here that would own this for us. The box is
 	// portaled, so "inside" is the trigger slot OR the box; testing the slot
 	// alone would read every click on a row as an outside click.
+	// On phones the drawer owns outside taps and Escape.
 	useEffect(() => {
-		if (!open) {
+		if (!open || isMobile) {
 			return;
 		}
 		const onPointerDown = (e: PointerEvent) => {
@@ -152,7 +160,7 @@ export function TrayMorph({
 			window.removeEventListener("pointerdown", onPointerDown);
 			window.removeEventListener("keydown", onKeyDown);
 		};
-	}, [onOpenChange, open]);
+	}, [isMobile, onOpenChange, open]);
 
 	// Measure the panel one-way: the box's open height tracks the panel's
 	// content height, which nothing animates, so the observer settles. Keyed on
@@ -285,6 +293,59 @@ export function TrayMorph({
 				? undefined
 				: `${anchor?.inlineStart ?? -9999}px`,
 	};
+	const trigger = (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					renderTrigger ? (
+						renderTrigger(triggerProps)
+					) : (
+						<button
+							{...triggerProps}
+							className={cn(
+								triggerClassName,
+								open &&
+									(placement === "menubar"
+										? "bg-white/10 text-white"
+										: "bg-muted text-foreground")
+							)}
+							type="button"
+						>
+							<HugeiconsIcon icon={icon} size={16} />
+							{badge}
+						</button>
+					)
+				}
+			/>
+			<TooltipContent>{label}</TooltipContent>
+		</Tooltip>
+	);
+	// Phones: the tray is the shared bottom drawer (half the screen, its body
+	// scrolls), like every other popover there. The trigger stays in place.
+	if (isMobile) {
+		return (
+			<div
+				className={cn(
+					"relative shrink-0",
+					placement === "menubar" ? "size-[24px]" : "size-7"
+				)}
+				ref={rootRef}
+			>
+				{trigger}
+				<Drawer onOpenChange={onOpenChange} open={open}>
+					<DrawerContent
+						aria-label={label}
+						bodyClassName="p-0"
+						data-slot="tray-drawer"
+						id={panelId}
+					>
+						<DrawerTitle className="sr-only">{label}</DrawerTitle>
+						{children}
+					</DrawerContent>
+				</Drawer>
+			</div>
+		);
+	}
 	return (
 		<div
 			className={cn(
@@ -304,31 +365,7 @@ export function TrayMorph({
 				)}
 				data-open={open}
 			>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							renderTrigger ? (
-								renderTrigger(triggerProps)
-							) : (
-								<button
-									{...triggerProps}
-									className={cn(
-										triggerClassName,
-										open &&
-											(placement === "menubar"
-												? "bg-white/10 text-white"
-												: "bg-muted text-foreground")
-									)}
-									type="button"
-								>
-									<HugeiconsIcon icon={icon} size={16} />
-									{badge}
-								</button>
-							)
-						}
-					/>
-					<TooltipContent>{label}</TooltipContent>
-				</Tooltip>
+				{trigger}
 			</div>
 			{portalTarget &&
 				createPortal(

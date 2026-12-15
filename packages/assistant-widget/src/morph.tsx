@@ -1,5 +1,11 @@
 "use client";
 
+import {
+	Drawer,
+	DrawerContent,
+	DrawerTitle,
+} from "@ryu/ui/components/drawer.tsx";
+import { useIsMobile } from "@ryu/ui/hooks/use-mobile.ts";
 import { cn } from "@ryu/ui/lib/utils";
 import { motion, type Transition, useReducedMotion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
@@ -112,6 +118,10 @@ export interface RyuAssistantMorphProps {
  * chat hooks that must tear down on close. With `keepContentMounted` it is
  * instead hidden once the close settles, so a session living inside it keeps
  * its state. Closing content is always inert.
+ *
+ * On phones (below 768px) the same launcher opens the shared bottom drawer
+ * instead: half the screen, with a handle, a backdrop and swipe to close, like
+ * every other overlay in Ryu on a phone.
  */
 export function RyuAssistantMorph({
 	bgClassName = "bg-primary text-primary-foreground",
@@ -136,6 +146,7 @@ export function RyuAssistantMorph({
 	style,
 }: RyuAssistantMorphProps) {
 	const prefersReducedMotion = useReducedMotion();
+	const isPhone = useIsMobile();
 	const isControlled = controlledIsOpen !== undefined;
 	const [internalIsOpen, setInternalIsOpen] = useState(false);
 	const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
@@ -146,6 +157,7 @@ export function RyuAssistantMorph({
 	const containerRef = useRef<HTMLDivElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const drawerRef = useRef<HTMLDivElement>(null);
 	const [panelSize, setPanelSize] = useState({
 		height: contentHeight,
 		width: contentWidth,
@@ -208,8 +220,10 @@ export function RyuAssistantMorph({
 		target.focus({ preventScroll: true });
 	}, [isOpen, rendered]);
 
+	// The phone drawer handles Escape, outside taps and focus on its own, and it
+	// lives outside this container, so this outside-click close stands down.
 	useEffect(() => {
-		if (!isOpen) {
+		if (!isOpen || isPhone) {
 			return;
 		}
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -235,7 +249,7 @@ export function RyuAssistantMorph({
 			window.removeEventListener("mousedown", onPointerDown);
 			window.removeEventListener("keydown", onKeyDown);
 		};
-	}, [dismissable, isOpen, setIsOpen]);
+	}, [dismissable, isOpen, isPhone, setIsOpen]);
 
 	const geometry: MorphGeometryStyle = {
 		"--assistant-morph-max-height": cssDimension(contentMaxHeight),
@@ -259,32 +273,69 @@ export function RyuAssistantMorph({
 	const closedState = prefersReducedMotion
 		? { clipPath: OPEN_CLIP, opacity: 0, scale: 1 }
 		: { clipPath: closedClip, opacity: 0, scale: OPEN_SCALE };
+	const label = dialogLabel ?? triggerLabel ?? "Assistant";
+	const launcher = (
+		<motion.button
+			animate={{ opacity: isOpen ? 0 : 1 }}
+			aria-expanded={isOpen}
+			aria-haspopup="dialog"
+			aria-label={triggerLabel}
+			className={cn(
+				"absolute right-0 bottom-0 flex items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				styles.trigger,
+				triggerSkinClassName ?? cn(bgClassName, chromeClassName),
+				triggerClassName
+			)}
+			initial={false}
+			onClick={() => setIsOpen(!isOpen)}
+			onFocus={onTriggerIntent}
+			onPointerEnter={onTriggerIntent}
+			ref={triggerRef}
+			style={triggerGeometry}
+			tabIndex={isOpen ? -1 : 0}
+			title={triggerLabel}
+			transition={panelTransition}
+			type="button"
+		>
+			{trigger}
+		</motion.button>
+	);
+
+	if (isPhone) {
+		return (
+			<div className={className} ref={containerRef} style={style}>
+				{launcher}
+				<Drawer
+					disablePointerDismissal={!dismissable}
+					onOpenChange={(open) => {
+						if (open || dismissable) {
+							setIsOpen(open);
+						}
+					}}
+					open={isOpen}
+				>
+					<DrawerContent
+						bodyClassName="overflow-hidden"
+						className="h-[50dvh]"
+						// Focus the card, not the composer, so the phone keyboard
+						// does not jump up over half the drawer on open.
+						initialFocus={drawerRef}
+						keepMounted={keepContentMounted && kept}
+						overlayClassName="z-[1000000002]"
+						ref={drawerRef}
+						viewportClassName="z-[1000000002]"
+					>
+						<DrawerTitle className="sr-only">{label}</DrawerTitle>
+						{isOpen || (keepContentMounted && kept) ? children : null}
+					</DrawerContent>
+				</Drawer>
+			</div>
+		);
+	}
+
 	return (
 		<div className={className} ref={containerRef} style={style}>
-			<motion.button
-				animate={{ opacity: isOpen ? 0 : 1 }}
-				aria-expanded={isOpen}
-				aria-haspopup="dialog"
-				aria-label={triggerLabel}
-				className={cn(
-					"absolute right-0 bottom-0 flex items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
-					styles.trigger,
-					triggerSkinClassName ?? cn(bgClassName, chromeClassName),
-					triggerClassName
-				)}
-				initial={false}
-				onClick={() => setIsOpen(!isOpen)}
-				onFocus={onTriggerIntent}
-				onPointerEnter={onTriggerIntent}
-				ref={triggerRef}
-				style={triggerGeometry}
-				tabIndex={isOpen ? -1 : 0}
-				title={triggerLabel}
-				transition={panelTransition}
-				type="button"
-			>
-				{trigger}
-			</motion.button>
+			{launcher}
 
 			{mountContent ? (
 				<motion.div
@@ -292,7 +343,7 @@ export function RyuAssistantMorph({
 						isOpen ? { clipPath: OPEN_CLIP, opacity: 1, scale: 1 } : closedState
 					}
 					aria-hidden={!isOpen}
-					aria-label={dialogLabel ?? triggerLabel ?? "Assistant"}
+					aria-label={label}
 					aria-modal="false"
 					className={cn(
 						"absolute right-0 bottom-0 origin-bottom-right overflow-hidden rounded-2xl outline-none",

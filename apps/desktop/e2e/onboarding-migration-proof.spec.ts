@@ -40,6 +40,16 @@ async function importRuns(page: Page): Promise<unknown[]> {
 		});
 }
 
+/** Folder sources sit in the section that stays closed once OpenClaw is found. */
+async function openOtherSources(page: Page) {
+	const trigger = page.getByRole("button", {
+		name: /Coming from somewhere else\?/,
+	});
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	await trigger.click();
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+}
+
 async function screenshot(page: Page, name: string) {
 	await page.screenshot({
 		animations: "disabled",
@@ -78,6 +88,8 @@ test("detects OpenClaw, imports only new items, then continues", async ({
 		{ path: "/home/fixture/.cursor" },
 		{ path: "/home/fixture/.openclaw" },
 		{ path: "/home/fixture/.hermes" },
+		// Hermes keeps its home in %LOCALAPPDATA% on Windows.
+		{ path: "/home/fixture/AppData/Local/hermes" },
 	]);
 
 	await page.getByRole("button", { name: "Import 5 items" }).click();
@@ -105,6 +117,7 @@ test("adds a picked Dots folder and lets the user deselect a source", async ({
 }) => {
 	await page.goto(PAGE_URL);
 	await expect(page.getByText("OpenClaw", { exact: true })).toBeVisible();
+	await openOtherSources(page);
 	await page.getByRole("button", { name: "Choose a folder…" }).click();
 	const browser = page.getByRole("dialog", {
 		name: "Add a project folder to Ryu",
@@ -141,6 +154,7 @@ test("imports a picked ChatGPT export's chats, projects, and custom instructions
 	await page.goto(PAGE_URL);
 	await expect(page.getByText("OpenClaw", { exact: true })).toBeVisible();
 	await page.getByRole("checkbox", { name: /^OpenClaw/ }).click();
+	await openOtherSources(page);
 	await page.getByRole("button", { name: "Choose a folder…" }).click();
 	const browser = page.getByRole("dialog", {
 		name: "Add a project folder to Ryu",

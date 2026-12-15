@@ -8,7 +8,7 @@ import {
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import { ArrowUpToLineIcon } from "lucide-react";
 import { useEditorRef } from "platejs/react";
 import { getEditorDOMFromHtmlString } from "platejs/static";

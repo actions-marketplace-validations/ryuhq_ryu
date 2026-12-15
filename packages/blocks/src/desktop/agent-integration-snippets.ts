@@ -143,7 +143,7 @@ jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: amajorai/ryu@v1
+      - uses: ryuhq/ryu@v1
         id: ryu
         with:
           target: managed

@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/amajorai/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; ryu-redis-wire
+# <img src="https://raw.githubusercontent.com/ryuhq/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; ryu-redis-wire
 
 > Minimal RESP2 client for Ryu's pluggable state stores. Part of [Ryu](../../../README.md).
 

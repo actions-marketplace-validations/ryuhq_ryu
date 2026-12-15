@@ -6,7 +6,7 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { isNativeText } from "@ryu/ui/lib/native-primitive-observation.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import { Minus, Plus } from "lucide-react";
@@ -99,7 +99,7 @@ export function FontSizeToolbarButton() {
 				<Minus />
 			</ToolbarButton>
 
-			<Popover modal={false} open={isFocused}>
+			<Popover mobile="anchored" modal={false} open={isFocused}>
 				<PopoverTrigger
 					render={
 						<input

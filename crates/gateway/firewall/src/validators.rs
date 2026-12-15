@@ -1,5 +1,6 @@
 //! Post-match precision validators for the separator-tolerant / range-based
-//! PII candidates (credit cards, IPv4).
+//! PII candidates (credit cards, IPv4) and for email addresses that name no
+//! person.
 
 /// Luhn checksum validation for a digit string (credit-card mod-10). Reduces the
 /// false-positive rate of the broadened (separator-tolerant) card candidate: an
@@ -23,7 +24,7 @@ pub(crate) fn luhn_valid(digits: &str) -> bool {
         sum += d;
         alt = !alt;
     }
-    count >= 12 && sum % 10 == 0
+    count >= 12 && sum.is_multiple_of(10)
 }
 
 /// True when a `credit_card` candidate match (which may carry ` `/`-` group
@@ -85,4 +86,33 @@ pub fn is_public_ipv4(matched: &str) -> bool {
         224..=255 => false,                     // multicast + reserved
         _ => true,
     }
+}
+
+/// Local parts that address a mailbox nobody reads or an SSH user, not a person.
+const ROLE_LOCAL_PARTS: &[&str] = &[
+    "noreply",
+    "no-reply",
+    "no_reply",
+    "donotreply",
+    "do-not-reply",
+    "do_not_reply",
+    "git",
+];
+
+/// True when an `email` match could identify a person. A no-reply sender or
+/// an SSH remote user (`git@github.com`) is not personal data. Coding agents
+/// put such addresses in every request (Claude Code's commit instructions
+/// carry `noreply@anthropic.com`), so flagging them would refuse the agent
+/// outright. Any other address, including one on a documentation domain,
+/// still counts.
+pub fn is_personal_email(matched: &str) -> bool {
+    let Some((local, _domain)) = matched.rsplit_once('@') else {
+        return true;
+    };
+    let local = local
+        .split('+')
+        .next()
+        .unwrap_or(local)
+        .to_ascii_lowercase();
+    !ROLE_LOCAL_PARTS.contains(&local.as_str())
 }

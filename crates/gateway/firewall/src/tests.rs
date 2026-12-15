@@ -4,7 +4,7 @@ use super::normalize_for_scan;
 use crate::confusables::fold_confusable;
 use crate::patterns::build_injection_patterns;
 use crate::protective::is_protective_instruction_clause;
-use crate::validators::{is_credit_card_number, is_public_ipv4, luhn_valid};
+use crate::validators::{is_credit_card_number, is_personal_email, is_public_ipv4, luhn_valid};
 use crate::{build_outbound_patterns, build_pii_patterns};
 
 /// The lookalike table folds Cyrillic and Greek letters and leaves the rest.
@@ -52,6 +52,27 @@ fn credit_card_and_ipv4_validators() {
     assert!(!is_public_ipv4("127.0.0.1"));
     assert!(!is_public_ipv4("192.168.1.1"));
     assert!(!is_public_ipv4("255.255.255.0"));
+}
+
+#[test]
+fn no_reply_and_ssh_addresses_are_not_personal_email() {
+    for address in [
+        "noreply@anthropic.com",
+        "No-Reply@example.io",
+        "noreply+bot@service.dev",
+        "git@github.com",
+    ] {
+        assert!(!is_personal_email(address), "{address}");
+    }
+    for address in [
+        "alice@anthropic.com",
+        "jane.doe@gmail.com",
+        "noreply.jane@gmail.com",
+        "gitlab@company.com",
+        "alice@example.com",
+    ] {
+        assert!(is_personal_email(address), "{address}");
+    }
 }
 
 #[test]

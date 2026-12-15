@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/amajorai/ryu/stargazers"><img src="https://shieldcn.dev/github/stars/amajorai/ryu.svg" alt="GitHub stars" /></a>&nbsp;
-  <a href="https://github.com/amajorai/ryu/releases"><img src="https://shieldcn.dev/github/release/amajorai/ryu.svg" alt="Latest release" /></a>&nbsp;
-  <a href="https://github.com/amajorai/ryu/actions/workflows/ci.yml"><img src="https://shieldcn.dev/github/ci/amajorai/ryu.svg?workflow=ci.yml&branch=main" alt="CI" /></a>&nbsp;
+  <a href="https://github.com/ryuhq/ryu/stargazers"><img src="https://shieldcn.dev/github/stars/ryuhq/ryu.svg" alt="GitHub stars" /></a>&nbsp;
+  <a href="https://github.com/ryuhq/ryu/releases"><img src="https://shieldcn.dev/github/release/ryuhq/ryu.svg" alt="Latest release" /></a>&nbsp;
+  <a href="https://github.com/ryuhq/ryu/actions/workflows/ci.yml"><img src="https://shieldcn.dev/github/ci/ryuhq/ryu.svg?workflow=ci.yml&branch=main" alt="CI" /></a>&nbsp;
   <a href="https://docs.ryuhq.com"><img src="https://shieldcn.dev/badge/Docs-docs.ryuhq.com-73DC8C.svg?logo=readthedocs&logoColor=white" alt="Docs" /></a>&nbsp;
   <a href="https://ryuhq.com/discord"><img src="https://shieldcn.dev/discord/1439211418724597800.svg?logo=discord&logoColor=white&color=4B78E6" alt="Discord" /></a>&nbsp;
   <a href="https://x.com/ryuhq"><img src="https://shieldcn.dev/badge/Follow-@ryuhq-FA9BFA.svg?logo=x&logoColor=white" alt="Follow @ryuhq" /></a>&nbsp;
@@ -46,14 +46,14 @@ Gateway from this repository. No Ryu account or control-plane service is require
 **macOS and Linux**:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/amajorai/ryu/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ryuhq/ryu/main/install.sh | sh
 ryu-cli
 ```
 
 **Windows PowerShell**:
 
 ```powershell
-irm https://raw.githubusercontent.com/amajorai/ryu/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/ryuhq/ryu/main/install.ps1 | iex
 ryu-cli
 ```
 
@@ -64,7 +64,7 @@ The installer starts Core and Gateway with bundled local defaults. Next steps:
 To try it without installing, open a Codespace. It starts Core and opens the Ryu web app on your
 own Codespaces quota.
 
-<a href="https://codespaces.new/amajorai/ryu?quickstart=1"><img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces" /></a>
+<a href="https://codespaces.new/ryuhq/ryu?quickstart=1"><img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces" /></a>
 
 ## How Ryu compares
 
@@ -76,9 +76,9 @@ agent frameworks, local runtimes, and managed agent platforms are at
 ## Repository map
 
 - **This repository**: Core, Gateway, CLI, Desktop, Island, shared runtime packages, and self-hosting files.
-- **SDKs and examples**: the [public SDK hub](https://github.com/amajorai/ryu-sdk).
-- **Apps**: each app in its own `amajorai/ryu-<app>` satellite repository.
-- **Plugins and catalog**: the [Marketplace repository](https://github.com/amajorai/ryu-marketplace).
+- **SDKs and examples**: the [public SDK hub](https://github.com/ryuhq/ryu-sdk).
+- **Apps**: each app in its own `ryuhq/ryu-<app>` satellite repository.
+- **Plugins and catalog**: the [Marketplace repository](https://github.com/ryuhq/ryu-marketplace).
 
 ## Licensing
 
@@ -96,7 +96,7 @@ Open a pull request in this repository for code or docs; start with the
 
 ## Star History
 
-<a href="https://github.com/amajorai/ryu/stargazers">
+<a href="https://github.com/ryuhq/ryu/stargazers">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./.github/shieldcn/star-chart-dark.svg" />
     <img alt="Star history" src="./.github/shieldcn/star-chart-light.svg" />

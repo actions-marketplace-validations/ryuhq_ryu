@@ -200,7 +200,7 @@ export const INTEGRATION_PATHS: readonly IntegrationPath[] = [
 		href: docsHref("/docs/ci/github-actions"),
 		icon: GitBranch,
 		label: "GitHub Actions",
-		token: "amajorai/ryu@v1",
+		token: "ryuhq/ryu@v1",
 	},
 	{
 		description:

@@ -224,6 +224,9 @@ pub(in crate::server) fn protected_routes_3(state: &ServerState) -> Router<Serve
             "/api/conversations/search",
             get(search_conversations_handler),
         )
+        // Every file shared in a set of chats. POST because a project names up
+        // to 200 chats; static, so it never resolves as a conversation id.
+        .route("/api/conversations/files", post(list_shared_files_handler))
         .route(
             "/api/conversations/:id",
             get(get_conversation).delete(delete_conversation),

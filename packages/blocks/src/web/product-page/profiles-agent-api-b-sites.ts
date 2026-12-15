@@ -62,7 +62,7 @@ export const SITES_PROFILE: ProductProfile = {
 			source: {
 				path: SITES,
 				quote:
-					"Standalone mode needs a ryu-sites release after 0.4.0, and the published `amajorai/ryu-sites` mirror does not have it yet.",
+					"Standalone mode needs a ryu-sites release after 0.4.0, and the published `ryuhq/ryu-sites` mirror does not have it yet.",
 			},
 		},
 		{

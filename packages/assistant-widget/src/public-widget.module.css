@@ -15,3 +15,17 @@
 	z-index: 1000000001;
 	width: min(20rem, calc(100vw - 2rem));
 }
+/* While a phone bottom drawer is open the launcher would sit on top of its
+   last rows, so it steps aside until the drawer closes. Every drawer card
+   carries data-drawer-surface, whatever slot name its overlay gives it, and
+   data-open only while open (the Ask Ryu drawer stays mounted when closed).
+   An open desktop chat panel stays put: a menu opened inside it is that drawer. */
+/* biome-ignore lint/correctness/noUnknownPseudoClass: :global is CSS Modules syntax; the drawer is rendered by @ryu/ui outside this module */
+:global(body:has([data-drawer-surface][data-open]))
+	.launcher:not(:has([role="dialog"])) {
+	visibility: hidden;
+}
+/* biome-ignore lint/correctness/noUnknownPseudoClass: :global is CSS Modules syntax; the drawer is rendered by @ryu/ui outside this module */
+:global(body:has([data-drawer-surface][data-open])) .launcherPromo {
+	visibility: hidden;
+}

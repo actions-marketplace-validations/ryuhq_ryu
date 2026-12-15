@@ -39,7 +39,7 @@ describe("classifyDownloadArch", () => {
 	});
 });
 
-// Verbatim asset names from the real v0.1.1 release of amajorai/ryu, in the
+// Verbatim asset names from the real v0.1.1 release of ryuhq/ryu, in the
 // order the GitHub API returns them. The ordering matters to the regression:
 // `ryu-island-win-x64-setup.exe` sorts BEFORE `Ryu_0.1.1_x64-setup.exe`, so a
 // first-match-wins scan that does not exclude the companion apps hands Windows
@@ -90,7 +90,7 @@ function release(names: string[], overrides: Partial<Release> = {}): Release {
 		tag_name: "v0.1.1",
 		name: "v0.1.1",
 		published_at: "2026-08-01T00:00:00Z",
-		html_url: "https://github.com/amajorai/ryu/releases/tag/v0.1.1",
+		html_url: "https://github.com/ryuhq/ryu/releases/tag/v0.1.1",
 		assets: names.map((name) => ({
 			name,
 			browser_download_url: `https://example.invalid/${name}`,

@@ -18,17 +18,17 @@ import {
 import { useLiteralMessages } from "@ryu/i18n/react";
 import { Button } from "@ryu/ui/components/editor/ui/button.tsx";
 import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
-import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
 } from "@ryu/ui/components/editor/ui/select.tsx";
+import {
+	Popover,
+	PopoverAnchor,
+	PopoverContent,
+} from "@ryu/ui/components/popover.tsx";
 import { useIsMobile } from "@ryu/ui/hooks/use-mobile.ts";
 import { isNativeNumber } from "@ryu/ui/lib/native-primitive-observation.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
@@ -258,7 +258,7 @@ export function CodeDrawingElement(
 	}
 
 	return (
-		<Popover modal={false} open={open}>
+		<Popover mobile="anchored" modal={false} open={open}>
 			<PopoverAnchor>{content}</PopoverAnchor>
 			<PopoverContent
 				className="w-auto p-1"

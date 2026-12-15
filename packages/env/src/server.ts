@@ -3,6 +3,7 @@ import { createEnv } from "@t3-oss/env-core";
 import { billingServerEnv } from "./server-schema/billing.ts";
 import { cloudTrialServerEnv } from "./server-schema/cloud-trial.ts";
 import { identityServerEnv } from "./server-schema/identity.ts";
+import { managedNodesServerEnv } from "./server-schema/managed-nodes.ts";
 import { operationsServerEnv } from "./server-schema/operations.ts";
 import { servicesServerEnv } from "./server-schema/services.ts";
 
@@ -15,6 +16,7 @@ export const env = createEnv({
 		...servicesServerEnv,
 		...operationsServerEnv,
 		...cloudTrialServerEnv,
+		...managedNodesServerEnv,
 	},
 	runtimeEnv: process.env,
 	emptyStringAsUndefined: true,

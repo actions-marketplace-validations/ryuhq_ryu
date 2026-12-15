@@ -118,18 +118,13 @@ function shareTargets(
  * the read-only link field and select it. Start on the first way to send the
  * link instead: the share button when there is one, else the first app.
  */
-function focusFirstAction(event: Event) {
-	const content = event.target;
-	if (!(content instanceof HTMLElement)) {
-		return;
-	}
-	const first = content.querySelector<HTMLElement>(
-		"[data-send-action], [data-share-target]"
+/** The first way to send the link, or the default focus when none rendered. */
+function firstAction(actions: HTMLElement | null): HTMLElement | true {
+	return (
+		actions?.querySelector<HTMLElement>(
+			"[data-send-action], [data-share-target]"
+		) ?? true
 	);
-	if (first) {
-		event.preventDefault();
-		first.focus();
-	}
 }
 
 /**
@@ -150,6 +145,7 @@ export function DownloadSendDrawer({
 	const [canShare, setCanShare] = useState(false);
 	const [copyState, setCopyState] = useState<CopyState>("idle");
 	const urlFieldRef = useRef<HTMLInputElement>(null);
+	const actionsRef = useRef<HTMLDivElement>(null);
 	const tl = useLiteralMessages();
 	// The literals stay here so the extractor sees them; the English ids in
 	// `download-share-links.ts` are not enough on their own.
@@ -205,15 +201,15 @@ export function DownloadSendDrawer({
 	const copied = copyState === "copied";
 
 	return (
-		// vaul cancels the dialog's open auto-focus unless `autoFocus` is set,
-		// which would leave focus on the (now aria-hidden) Download trigger.
-		// The content sits above the cookie banner (z-[60]), which would
-		// otherwise cover the share row for every first-time visitor.
-		<Drawer autoFocus onOpenChange={onOpenChange} open={open}>
+		// Focus moves onto the first way to send the link, not the (now inert)
+		// Download trigger. The drawer sits above the cookie banner (z-[60]),
+		// which would otherwise cover the share row for every first-time visitor.
+		<Drawer onOpenChange={onOpenChange} open={open}>
 			<DrawerContent
-				className="z-[70]"
 				data-testid="download-send-drawer"
-				onOpenAutoFocus={focusFirstAction}
+				initialFocus={() => firstAction(actionsRef.current)}
+				overlayClassName="z-[70]"
+				viewportClassName="z-[70]"
 			>
 				<DrawerHeader>
 					<DrawerTitle>Ryu runs on your computer</DrawerTitle>
@@ -222,7 +218,7 @@ export function DownloadSendDrawer({
 						machine.
 					</DrawerDescription>
 				</DrawerHeader>
-				<div className="grid grid-cols-1 gap-4 px-4">
+				<div className="grid grid-cols-1 gap-4 px-4" ref={actionsRef}>
 					{canShare ? (
 						<Button
 							className="w-full"

@@ -14,12 +14,12 @@ import {
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-} from "@ryu/ui/components/editor/ui/hover-card.tsx";
+} from "@ryu/ui/components/hover-card.tsx";
 import {
 	Popover,
 	PopoverAnchor,
 	PopoverContent,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import { type Path, PathApi } from "platejs";
 import type { PlateEditor, PlateElementProps } from "platejs/react";

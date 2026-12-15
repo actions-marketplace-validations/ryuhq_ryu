@@ -64,7 +64,7 @@ export const GATEWAY_PROFILE: ProductProfile = {
 		{
 			label: "Licence",
 			value: "AGPL-3.0-or-later",
-			href: "https://github.com/amajorai/ryu",
+			href: "https://github.com/ryuhq/ryu",
 			external: true,
 			source: {
 				path: "apps/gateway/Cargo.toml",

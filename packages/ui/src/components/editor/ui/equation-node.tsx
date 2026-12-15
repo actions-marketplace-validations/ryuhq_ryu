@@ -8,7 +8,7 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { inlineSuggestionVariants } from "@ryu/ui/lib/suggestion.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import { CornerDownLeftIcon, RadicalIcon } from "lucide-react";

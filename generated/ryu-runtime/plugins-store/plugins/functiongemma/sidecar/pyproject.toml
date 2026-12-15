@@ -12,12 +12,12 @@ dependencies = []
 server = [
   # FastAPI 0.115.x capped Starlette below 0.47 (PYSEC-2026-161/248/249/1941/1942/2280/2281);
   # 0.142.2 accepts the patched Starlette 1.x line pinned beside it.
-  "fastapi==0.165.1",
+  "fastapi==0.167.0",
   "starlette==1.10.0",
-  "uvicorn==0.55.0",
+  "uvicorn==0.56.0",
   "torch==2.15.0",
-  "transformers==5.25.1",
-  "safetensors==0.6.2"
+  "transformers==5.27.0",
+  "safetensors==0.8.0"
 ]
 
 [project.scripts]

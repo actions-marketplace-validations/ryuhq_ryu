@@ -218,7 +218,7 @@ pub fn pick_engine(
 /// Per-node availability of a format: true iff at least one engine serving it is
 /// supported on this node. Drives the compatibility verdict.
 pub fn format_supported_on_node(fmt: ModelFormat, supported: impl Fn(&str) -> bool) -> bool {
-    engines_for_format(fmt).into_iter().any(|e| supported(e))
+    engines_for_format(fmt).into_iter().any(supported)
 }
 
 #[cfg(test)]

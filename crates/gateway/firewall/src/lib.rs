@@ -36,7 +36,7 @@ pub use patterns::{
 };
 pub use protective::is_protective_instruction_clause;
 pub use taxonomy::TaxonomyId;
-pub use validators::{is_credit_card_number, is_public_ipv4};
+pub use validators::{is_credit_card_number, is_personal_email, is_public_ipv4};
 
 /// A pattern match found in text.
 #[derive(Debug, Clone)]

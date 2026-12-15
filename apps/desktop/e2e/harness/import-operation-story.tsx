@@ -183,6 +183,12 @@ window.fetch = async (input, init) => {
 		return json({ entries: [], home: HOME, parent: null, path: HOME });
 	}
 	if (path === "/api/import/scan") {
+		// Only Claude Code is set up on the story's node; the dialog looks in
+		// every known home as it opens, and Core refuses a folder that is not there.
+		const scanned = JSON.parse(String(init?.body ?? "{}")).path;
+		if (scanned !== `${HOME}/.claude`) {
+			return json({ error: "No such folder" }, 404);
+		}
 		return json({ items: SCAN_ITEMS, root: `${HOME}/.claude`, warnings: [] });
 	}
 	if (path === "/api/import/run" && method === "POST") {

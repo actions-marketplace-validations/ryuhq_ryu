@@ -74,7 +74,7 @@ release tags built from the new main.
 ## Layer (a): run the loop against an isolated Core
 
 ```bash
-REPO=amajorai/ryu bash tests/loop/fetch.sh <tag> bin ryu-core-linux-x86_64 ryu-gateway-linux-x86_64
+REPO=ryuhq/ryu bash tests/loop/fetch.sh <tag> bin ryu-core-linux-x86_64 ryu-gateway-linux-x86_64
 node tests/loop/run.mjs --core-bin bin/ryu-core-linux-x86_64 \
   --gateway-bin bin/ryu-gateway-linux-x86_64 --run-dir /tmp/ryu-loop-run --out loop-out
 ```

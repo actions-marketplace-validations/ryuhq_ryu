@@ -114,10 +114,7 @@ pub(in crate::server) async fn models_catalog_install(
                     json!({ "success": true, "result": serde_json::to_value(result).unwrap_or_default() }),
                 ),
             ),
-            Err(e) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "success": false, "error": e.to_string() })),
-            ),
+            Err(e) => install_failure(&e),
         };
     }
 
@@ -214,11 +211,25 @@ pub(in crate::server) async fn models_catalog_install(
                 json!({ "success": true, "result": serde_json::to_value(result).unwrap_or_default() }),
             ),
         ),
-        Err(e) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "success": false, "error": e.to_string() })),
-        ),
+        Err(e) => install_failure(&e),
     }
+}
+
+/// A downloaded GGUF refused as booby-trapped (#1495) is the caller's 422 with
+/// the reasons, like a fit refusal; anything else is a server failure.
+pub(in crate::server) fn install_failure(
+    error: &anyhow::Error,
+) -> (StatusCode, Json<serde_json::Value>) {
+    if let Some(refusal) = crate::model_catalog::gguf_safety::unsafe_model_file_in(error) {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(refusal.refusal_json()),
+        );
+    }
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({ "success": false, "error": error.to_string() })),
+    )
 }
 
 #[derive(serde::Deserialize)]

@@ -168,7 +168,7 @@ function FilesBody({
 			{images.length > 0 ? (
 				<section aria-label="Images" className="flex flex-col gap-2">
 					<h3 className="font-medium text-muted-foreground text-xs">Images</h3>
-					<ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
+					<ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
 						{images.map((file) => (
 							<SharedImageTile
 								file={file}
@@ -301,11 +301,15 @@ export function SharedFilesView({
 					shown={shown}
 					visible={visible}
 				/>
-				{result.status === "ready" && result.error ? (
+				{/* A failed first load still lists the files on screen, so the
+				    failure is said here, and Retry asks for the first page again. */}
+				{result.error && result.files.length > 0 ? (
 					<p className="mt-3 flex items-center gap-2 text-destructive text-xs">
 						Couldn't load more files.
 						<Button
-							onClick={result.loadMore}
+							onClick={
+								result.status === "error" ? result.retry : result.loadMore
+							}
 							size="xs"
 							type="button"
 							variant="link"

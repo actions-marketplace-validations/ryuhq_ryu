@@ -88,7 +88,7 @@ export function MessageStats({
 	// root — where they sat as unknown props that were silently dropped, so the
 	// card actually used the 600ms/300ms defaults.
 	return (
-		<HoverCard>
+		<HoverCard mobile="drawer">
 			<HoverCardTrigger
 				appearance="statistics"
 				className={cn("flex w-fit select-none items-center", className)}
@@ -484,7 +484,7 @@ export function AcpUsageStats({
 		return row;
 	}
 	return (
-		<HoverCard>
+		<HoverCard mobile="drawer">
 			<HoverCardTrigger closeDelay={80} delay={120}>
 				{row}
 			</HoverCardTrigger>

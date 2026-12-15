@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/amajorai/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; ryu-spaces
+# <img src="https://raw.githubusercontent.com/ryuhq/ryu/main/.github/logo.png" width="50" align="middle" alt="" />&nbsp; ryu-spaces
 
 > Spaces primitive for Ryu: named document collections with vector + GraphRAG retrieval. Part of [Ryu](../../../README.md).
 

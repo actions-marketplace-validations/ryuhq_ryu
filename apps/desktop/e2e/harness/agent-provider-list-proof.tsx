@@ -9,11 +9,19 @@
 // What stands in for the rest of the editor: the `chatModel` state and the
 // Save button under the list. The live editor shows this section on the
 // Behavior tab, under the "Instructions & model" composer.
+//
+// The page is themed and translated the way the app is. The official catalogs
+// load first, as `LanguagePackBridge.tsx` loads them: without them only the
+// built-in pack's few words change language and every `tl()` state word of the
+// list stays English. The `dark` class goes on `<html>`, where next-themes puts
+// it in the app: theme tokens derived on `:root` (the settings card's
+// `--grouped-card`) only take their dark values there.
 
+import "@ryu/i18n/official-catalog";
 import type { AgentSettingsFormProps } from "@ryu/blocks/desktop/agent-edit-form-types.ts";
 import { AgentProviderSection } from "@ryu/blocks/desktop/agent-edit-model-panel.tsx";
 import { I18nProvider } from "@ryu/i18n/react";
-import { Button } from "@ryu/ui/components/button";
+import { Button } from "@ryu/ui/components/button.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
@@ -28,6 +36,9 @@ import {
 	scenario,
 } from "./agent-provider-list-proof.mock.ts";
 import "../../src/index.css";
+
+document.documentElement.classList.toggle("dark", scenario.dark);
+document.documentElement.style.colorScheme = scenario.dark ? "dark" : "light";
 
 const node = {
 	name: "Engine list proof",
@@ -85,7 +96,7 @@ function Editor() {
 	} as unknown as AgentSettingsFormProps;
 	return (
 		<main
-			className={`${scenario.dark ? "dark" : ""} min-h-screen bg-background p-4 text-foreground`}
+			className="min-h-screen bg-background p-4 text-foreground"
 			data-testid="provider-proof"
 		>
 			<div className="mx-auto flex max-w-xl flex-col gap-4">

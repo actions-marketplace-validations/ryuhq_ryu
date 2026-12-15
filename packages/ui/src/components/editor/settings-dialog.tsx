@@ -2,6 +2,14 @@
 
 import { CopilotPlugin } from "@platejs/ai/react";
 import { useLiteralMessages } from "@ryu/i18n/react";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@ryu/ui/components/dialog.tsx";
 import { Button } from "@ryu/ui/components/editor/ui/button.tsx";
 import {
 	Command,
@@ -11,20 +19,12 @@ import {
 	CommandItem,
 	CommandList,
 } from "@ryu/ui/components/editor/ui/command.tsx";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@ryu/ui/components/editor/ui/dialog.tsx";
 import { Input } from "@ryu/ui/components/editor/ui/input.tsx";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import {
 	Check,

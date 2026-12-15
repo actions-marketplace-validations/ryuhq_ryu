@@ -9,12 +9,12 @@ import {
 	DropdownMenu,
 	DropdownMenuPortal,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
 import {
 	Popover,
 	PopoverAnchor,
 	PopoverContent,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import {
 	ArrowDown,
 	ArrowLeft,
@@ -89,7 +89,7 @@ export function TableFloatingToolbar({
 		isCollapsedToolbarOpen || shouldRenderExpandedSelectionToolbar;
 
 	return (
-		<Popover modal={false} open={isToolbarOpen}>
+		<Popover mobile="anchored" modal={false} open={isToolbarOpen}>
 			<PopoverAnchor>{children}</PopoverAnchor>
 			{isCollapsedToolbarOpen && (
 				<CollapsedTableFloatingToolbarContent {...props} />

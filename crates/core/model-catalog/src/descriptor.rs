@@ -63,6 +63,8 @@ pub async fn install_from_descriptor(
         ))
         .await
         .with_context(|| format!("downloading {dest_filename} from {url}"))?;
+    // A pinned sha proves the source's bytes arrived, not that they are clean.
+    gguf_safety::ensure_safe_download(&path, dest_filename)?;
 
     installed::record(installed::InstalledModel {
         repo_id: repo_id.to_string(),

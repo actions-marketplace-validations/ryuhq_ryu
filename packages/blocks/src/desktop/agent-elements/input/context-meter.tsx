@@ -269,7 +269,7 @@ export function ContextMeter({
 	// crashes. `render` swaps the element the trigger IS, which keeps the hover
 	// card and the click on the same node.
 	return (
-		<HoverCard>
+		<HoverCard mobile={onOpen ? "hover" : "drawer"}>
 			<HoverCardTrigger
 				appearance="context-meter"
 				aria-label={

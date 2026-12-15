@@ -15,7 +15,7 @@ jobs:
   ryu:
     runs-on: ubuntu-latest
     steps:
-      - uses: amajorai/ryu@v1
+      - uses: ryuhq/ryu@v1
         with:
           target: managed
           managed-node-url: ${{ secrets.RYU_MANAGED_NODE_URL }}
@@ -32,7 +32,7 @@ jobs:
 ## Run an agent, team, or workflow
 
 ```yaml
-- uses: amajorai/ryu@v1
+- uses: ryuhq/ryu@v1
   id: ryu
   with:
     target: managed
@@ -58,7 +58,7 @@ filesystem, so set `cwd` only when the targeted Core process can access that pat
 ## Call a direct tool
 
 ```yaml
-- uses: amajorai/ryu@v1
+- uses: ryuhq/ryu@v1
   id: ryu-tool
   with:
     node-url: ${{ secrets.RYU_NODE_URL }}
@@ -84,7 +84,7 @@ case fields such as `assertions` and `evaluators`. Extra CSV columns become `{{v
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: amajorai/ryu@v1
+- uses: ryuhq/ryu@v1
   id: evals
   with:
     node-url: ${{ secrets.RYU_NODE_URL }}
@@ -126,7 +126,7 @@ permissions:
   contents: read
 
 steps:
-  - uses: amajorai/ryu@v1
+  - uses: ryuhq/ryu@v1
     with:
       node-url: ${{ secrets.RYU_NODE_URL }}
       vault-jwt-identity: github-deploy

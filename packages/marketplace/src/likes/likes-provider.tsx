@@ -20,7 +20,7 @@ import {
 } from "react";
 import { sileo } from "sileo";
 import type { LikeView, MarketplaceLikesService } from "./likes-store.ts";
-import { LikesStore } from "./likes-store.ts";
+import { LikesStore, sharedLikeTruth } from "./likes-store.ts";
 
 interface LikesContextValue {
 	canLike: () => boolean;
@@ -49,9 +49,16 @@ export function LikesProvider({
 		if (!service) {
 			return null;
 		}
-		const store = new LikesStore(service, () => {
-			sileo.error({ title: "Could not update your like." });
-		});
+		const store = new LikesStore(
+			service,
+			() => {
+				sileo.error({ title: "Could not update your like." });
+			},
+			// Shared with every other provider in the page and other tabs, so a
+			// like made on one surface is what every other surface shows, even
+			// one that remounts later from an older list payload (Back).
+			sharedLikeTruth
+		);
 		return {
 			store,
 			canLike: service.canLike,
@@ -60,6 +67,22 @@ export function LikesProvider({
 	}, [service]);
 
 	useEffect(() => () => value?.store.dispose(), [value]);
+
+	// Back/Forward can restore the whole page from the browser's back-forward
+	// cache, frozen as it was. Likes may have changed since (another page, tab
+	// or device), so re-read what this surface shows.
+	useEffect(() => {
+		if (!value || typeof window === "undefined") {
+			return;
+		}
+		const onPageShow = (event: PageTransitionEvent) => {
+			if (event.persisted) {
+				value.store.revalidate();
+			}
+		};
+		window.addEventListener("pageshow", onPageShow);
+		return () => window.removeEventListener("pageshow", onPageShow);
+	}, [value]);
 
 	return (
 		<LikesContext.Provider value={value}>{children}</LikesContext.Provider>

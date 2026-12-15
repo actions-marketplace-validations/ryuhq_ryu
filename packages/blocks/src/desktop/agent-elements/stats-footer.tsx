@@ -120,7 +120,7 @@ export function StatsFooter({
 		preferences.hideEmpty && !value ? null : value;
 	const usageSummary = stats.usage;
 	return (
-		<HoverCard>
+		<HoverCard mobile="drawer">
 			<HoverCardTrigger
 				appearance="statistics"
 				className={cn(

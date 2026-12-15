@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { I18nText, useLocalizedText } from "@ryu/i18n/react";
@@ -9,6 +10,12 @@ import { useDirection } from "@ryu/ui/components/direction.tsx";
 import { cancelToastDismissal } from "@ryu/ui/lib/toast-press.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import type * as React from "react";
+import { useIsMobile } from "../hooks/use-mobile.ts";
+import {
+	DrawerSurface,
+	OverlayDrawerContext,
+	useOverlayIsDrawer,
+} from "./drawer-surface.tsx";
 import { usePortalContainer } from "./portal-container.tsx";
 
 const dialogHeaderPurpose = {
@@ -45,23 +52,57 @@ const dialogTitleTypography = {
 	"marketplace-guide": "font-medium text-2xl tracking-tight sm:text-3xl",
 };
 
-const MOBILE_DRAWER_CONTENT_CLASSES =
-	"max-sm:!inset-x-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!start-0 max-sm:!w-full max-sm:!max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!rounded-t-4xl max-sm:!rounded-b-none max-sm:!max-h-[calc(100dvh-0.5rem)] max-sm:!overflow-y-auto max-sm:data-open:slide-in-from-bottom-4 max-sm:data-closed:slide-out-to-bottom-4 max-sm:data-open:zoom-in-100 max-sm:data-closed:zoom-out-100";
-
 const MOBILE_FULL_PAGE_CONTENT_CLASSES =
 	"max-sm:!inset-0 max-sm:!top-0 max-sm:!bottom-auto max-sm:!start-0 max-sm:!h-dvh max-sm:!max-h-dvh max-sm:!w-screen max-sm:!max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!rounded-none max-sm:!overflow-hidden max-sm:data-open:fade-in-0 max-sm:data-closed:fade-out-0";
 
+/*
+ * On phones the caller's layout classes sit on a wrapper inside the drawer
+ * card, and these undo the parts that belong to a centred desktop dialog
+ * (fixed position, a set height, its own scroll, frame and shadow): the drawer
+ * card owns the frame, the half-screen height and the scrolling.
+ */
+const DRAWER_BODY_RESET_CLASSES =
+	"!relative !inset-auto !h-auto !max-h-none !min-h-0 !w-full !max-w-none !translate-x-0 !translate-y-0 !overflow-visible !rounded-none !border-0 !bg-transparent !shadow-none";
+
+/*
+ * Credenza pattern: one Dialog API, a centred dialog on desktop and iPad, a
+ * bottom drawer on phones. The drawer root shares the Dialog store, so every
+ * Dialog part below (Trigger, Close, Title, Description, Popup) works under it.
+ */
 function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+	const isMobile = useIsMobile();
+	if (isMobile) {
+		return (
+			<OverlayDrawerContext.Provider value={true}>
+				<DrawerPrimitive.Root
+					data-slot="dialog"
+					onOpenChange={(open, details) => {
+						if (!cancelToastDismissal(open, details)) {
+							// SAFETY: the drawer reports the Dialog reasons plus "swipe";
+							// callers only read open, reason and event, which both share.
+							onOpenChange?.(
+								open,
+								details as DialogPrimitive.Root.ChangeEventDetails
+							);
+						}
+					}}
+					{...props}
+				/>
+			</OverlayDrawerContext.Provider>
+		);
+	}
 	return (
-		<DialogPrimitive.Root
-			data-slot="dialog"
-			onOpenChange={(open, details) => {
-				if (!cancelToastDismissal(open, details)) {
-					onOpenChange?.(open, details);
-				}
-			}}
-			{...props}
-		/>
+		<OverlayDrawerContext.Provider value={false}>
+			<DialogPrimitive.Root
+				data-slot="dialog"
+				onOpenChange={(open, details) => {
+					if (!cancelToastDismissal(open, details)) {
+						onOpenChange?.(open, details);
+					}
+				}}
+				{...props}
+			/>
+		</OverlayDrawerContext.Provider>
 	);
 }
 
@@ -181,6 +222,22 @@ const dialogContentOverlayAppearance = {
 	"video-player-vertical": "",
 } as const;
 
+/* Appearances that keep their own full-screen frame on phones. */
+const FULL_PAGE_APPEARANCES: ReadonlySet<keyof typeof dialogContentAppearance> =
+	new Set(["gateway-settings", "deferred-settings"]);
+
+function DialogCloseButton({ className }: { className: string }) {
+	return (
+		<DialogPrimitive.Close
+			data-slot="dialog-close"
+			render={<Button className={className} size="icon-sm" variant="ghost" />}
+		>
+			<HugeiconsIcon icon={Cancel01Icon} />
+			<span className="sr-only">Close</span>
+		</DialogPrimitive.Close>
+	);
+}
+
 function DialogContent({
 	className,
 	overlayClassName,
@@ -193,19 +250,52 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
 	appearance?: keyof typeof dialogContentAppearance;
 	spacing?: "default" | "flush";
+	/** Keeps a full-screen page on phones instead of the bottom drawer. */
 	mobileFullPage?: boolean;
 	showCloseButton?: boolean;
 	overlayClassName?: string;
 }) {
 	const direction = useDirection();
+	const isDrawer = useOverlayIsDrawer();
+	const fullPage = mobileFullPage || FULL_PAGE_APPEARANCES.has(appearance);
+	const overlayClasses = cn(
+		dialogContentOverlayAppearance[appearance],
+		overlayClassName
+	);
+	if (isDrawer && !fullPage) {
+		return (
+			<DrawerSurface
+				chrome={
+					showCloseButton ? (
+						<DialogCloseButton className="absolute end-3 top-3 z-20 bg-secondary" />
+					) : null
+				}
+				data-drawer-mode="true"
+				data-slot="dialog-content"
+				overlayClassName={overlayClasses}
+				// SAFETY: the Dialog and Drawer popups take the same element props;
+				// only the state handed to style/render callbacks differs, and the
+				// drawer state carries every Dialog state field callers read.
+				{...(props as DrawerPrimitive.Popup.Props)}
+			>
+				<div
+					className={cn(
+						"relative grid w-full gap-4 p-4 pt-2 text-sm",
+						dialogContentAppearance[appearance],
+						spacing === "flush" && "p-0",
+						className,
+						DRAWER_BODY_RESET_CLASSES
+					)}
+					data-slot="dialog-body"
+				>
+					{children}
+				</div>
+			</DrawerSurface>
+		);
+	}
 	return (
 		<DialogPortal>
-			<DialogOverlay
-				className={cn(
-					dialogContentOverlayAppearance[appearance],
-					overlayClassName
-				)}
-			/>
+			<DialogOverlay className={overlayClasses} />
 			<DialogPrimitive.Popup
 				className={cn(
 					// `transition-none`: see DialogOverlay — the durations are for the
@@ -214,35 +304,15 @@ function DialogContent({
 					dialogContentAppearance[appearance],
 					spacing === "flush" && "p-0",
 					className,
-					mobileFullPage
-						? MOBILE_FULL_PAGE_CONTENT_CLASSES
-						: MOBILE_DRAWER_CONTENT_CLASSES
+					fullPage && MOBILE_FULL_PAGE_CONTENT_CLASSES
 				)}
 				data-slot="dialog-content"
 				{...props}
 				dir={direction}
 			>
-				{mobileFullPage ? null : (
-					<div
-						aria-hidden="true"
-						className="mx-auto mb-1 hidden h-1.5 w-16 shrink-0 rounded-full bg-muted max-sm:block"
-					/>
-				)}
 				{children}
 				{showCloseButton && (
-					<DialogPrimitive.Close
-						data-slot="dialog-close"
-						render={
-							<Button
-								className="absolute end-4 top-4 bg-secondary"
-								size="icon-sm"
-								variant="ghost"
-							/>
-						}
-					>
-						<HugeiconsIcon icon={Cancel01Icon} />
-						<span className="sr-only">Close</span>
-					</DialogPrimitive.Close>
+					<DialogCloseButton className="absolute end-4 top-4 bg-secondary" />
 				)}
 			</DialogPrimitive.Popup>
 		</DialogPortal>
@@ -256,12 +326,15 @@ function DialogHeader({
 }: React.ComponentProps<"div"> & {
 	purpose?: "default" | keyof typeof dialogHeaderPurpose;
 }) {
+	const isDrawer = useOverlayIsDrawer();
 	return (
 		<div
 			className={cn(
 				"flex flex-col gap-1.5",
 				purpose !== "default" && dialogHeaderPurpose[purpose],
-				className
+				className,
+				// In the phone drawer the title stays in view, clear of the close button.
+				isDrawer && "sticky top-0 z-10 bg-popover pe-10"
 			)}
 			data-slot="dialog-header"
 			{...props}
@@ -279,12 +352,15 @@ function DialogFooter({
 	purpose?: "default" | keyof typeof dialogFooterPurpose;
 	showCloseButton?: boolean;
 }) {
+	const isDrawer = useOverlayIsDrawer();
 	return (
 		<div
 			className={cn(
 				"flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
 				purpose !== "default" && dialogFooterPurpose[purpose],
-				className
+				className,
+				// In the phone drawer the actions stay in view while the body scrolls.
+				isDrawer && "sticky bottom-0 z-10 bg-popover"
 			)}
 			data-slot="dialog-footer"
 			{...props}

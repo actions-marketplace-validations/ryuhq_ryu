@@ -16,3 +16,6 @@ mod agent_ui_state;
 pub(in crate::server) use agent_ui_state::*;
 mod conversation_model;
 pub(in crate::server) use conversation_model::*;
+mod shared_files;
+pub(in crate::server) use shared_files::*;
+mod shared_files_extract;

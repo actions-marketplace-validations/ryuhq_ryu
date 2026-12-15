@@ -176,6 +176,17 @@ function installFixture(): ImportFixture {
 			const requestedPath =
 				z.object({ path: z.string() }).safeParse(body).data?.path ??
 				"/home/fixture/.claude";
+			// Claude Code is the only agent home on this node; Core refuses a
+			// folder that is not there, as it does for the other homes the dialog
+			// looks in when it opens.
+			if (
+				!(
+					requestedPath === "/home/fixture/.claude" ||
+					requestedPath.startsWith("/home/fixture/Projects/")
+				)
+			) {
+				return json({ error: "No such folder." }, 404);
+			}
 			return json({
 				items: scanItems(),
 				root: requestedPath,

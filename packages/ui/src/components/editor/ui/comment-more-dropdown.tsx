@@ -1,15 +1,15 @@
 "use client";
 
 import { useLiteralMessages } from "@ryu/i18n/react";
-import { discussionPlugin } from "@ryu/ui/components/editor/plugins/discussion-kit.tsx";
-import { Button } from "@ryu/ui/components/editor/ui/button.tsx";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
+import { discussionPlugin } from "@ryu/ui/components/editor/plugins/discussion-kit.tsx";
+import { Button } from "@ryu/ui/components/editor/ui/button.tsx";
 import { MoreHorizontalIcon, PencilIcon, TrashIcon } from "lucide-react";
 import { useEditorRef } from "platejs/react";
 import { type Dispatch, type SetStateAction, useCallback, useRef } from "react";

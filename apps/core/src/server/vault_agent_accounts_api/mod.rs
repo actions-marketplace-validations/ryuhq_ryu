@@ -134,7 +134,7 @@ fn require_account_allowed(
 }
 
 /// GET /api/vault/agent-accounts.
-#[utoipa::path(get, path = "/api/vault/agent-accounts", tag = "Vault",
+#[utoipa::path(get, path = "/api/vault/agent-accounts", tag = "Vault", operation_id = "agent_account_list",
     summary = "List the calling agent's website accounts (metadata only)",
     params(
         ("agent_id" = Option<String>, Query, description = "Calling agent (set by Core)"),
@@ -170,7 +170,7 @@ async fn list_accounts(ctx: &Ctx, query: &AccountQuery) -> Response {
 }
 
 /// POST /api/vault/agent-accounts.
-#[utoipa::path(post, path = "/api/vault/agent-accounts", tag = "Vault",
+#[utoipa::path(post, path = "/api/vault/agent-accounts", tag = "Vault", operation_id = "agent_account_create",
     summary = "Create a website account for the calling agent with a vault-generated password",
     params(("agent_id" = Option<String>, Query, description = "Calling agent (set by Core)")),
     request_body = serde_json::Value,

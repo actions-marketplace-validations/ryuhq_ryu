@@ -58,7 +58,7 @@ forwarding address, and refuses cross-site browser requests to Core's API.
 Chat needs a provider key. Enter it on the codespace create page (**Advanced options**
 lists the optional fields), or add it as a personal
 [Codespaces secret](https://docs.github.com/en/codespaces/managing-your-codespaces/managing-your-account-specific-secrets-for-github-codespaces)
-(**Settings**, then **Codespaces**) with access to `amajorai/ryu`. Then rebuild or
+(**Settings**, then **Codespaces**) with access to `ryuhq/ryu`. Then rebuild or
 restart the codespace.
 
 - `OPENAI_API_KEY` works with the default chat model on its own.

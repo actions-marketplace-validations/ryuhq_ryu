@@ -21,7 +21,7 @@ import {
 	Popover,
 	PopoverAnchor,
 	PopoverContent,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
+} from "@ryu/ui/components/popover.tsx";
 import { isNativeNumber } from "@ryu/ui/lib/native-primitive-observation.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
 import { Command as CommandPrimitive } from "cmdk";
@@ -252,7 +252,7 @@ export function AIMenu() {
 			: anchorElement?.offsetWidth,
 	};
 	return (
-		<Popover modal={false} onOpenChange={setOpen} open={open}>
+		<Popover mobile="anchored" modal={false} onOpenChange={setOpen} open={open}>
 			<PopoverAnchor virtualRef={{ current: anchorElement }} />
 
 			<PopoverContent

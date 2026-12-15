@@ -84,7 +84,7 @@ export function InlineCitationCard(
 ) {
 	// Delays moved to InlineCitationCardTrigger: Base UI carries them on the
 	// trigger, and passing them here did nothing but widen the props object.
-	return <HoverCard {...props} />;
+	return <HoverCard mobile="drawer" {...props} />;
 }
 
 export interface InlineCitationCardTriggerProps {

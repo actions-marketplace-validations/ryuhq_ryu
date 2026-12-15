@@ -1,14 +1,14 @@
 "use client";
 
 import { MarkdownPlugin } from "@platejs/markdown";
-import { BaseEditorKit } from "@ryu/ui/components/editor/editor-base-kit.tsx";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@ryu/ui/components/editor/ui/dropdown-menu.tsx";
+} from "@ryu/ui/components/dropdown-menu.tsx";
+import { BaseEditorKit } from "@ryu/ui/components/editor/editor-base-kit.tsx";
 import { ArrowDownToLineIcon } from "lucide-react";
 import { createSlateEditor } from "platejs";
 import { useEditorRef } from "platejs/react";

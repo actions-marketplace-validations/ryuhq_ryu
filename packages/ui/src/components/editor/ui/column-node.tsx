@@ -5,11 +5,6 @@ import { setColumns } from "@platejs/layout";
 import { ResizableProvider } from "@platejs/resizable";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { Button } from "@ryu/ui/components/editor/ui/button.tsx";
-import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@ryu/ui/components/editor/ui/popover.tsx";
 import { Separator } from "@ryu/ui/components/editor/ui/separator.tsx";
 import {
 	Tooltip,
@@ -17,6 +12,11 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@ryu/ui/components/editor/ui/tooltip.tsx";
+import {
+	Popover,
+	PopoverAnchor,
+	PopoverContent,
+} from "@ryu/ui/components/popover.tsx";
 import { useDropNudge } from "@ryu/ui/hooks/use-drop-nudge.ts";
 import { isNativeNumber } from "@ryu/ui/lib/native-primitive-observation.ts";
 import { cn } from "@ryu/ui/lib/utils.ts";
@@ -177,7 +177,7 @@ function ColumnFloatingToolbar({ children }: PropsWithChildren) {
 	};
 
 	return (
-		<Popover modal={false} open={open}>
+		<Popover mobile="anchored" modal={false} open={open}>
 			<PopoverAnchor>{children}</PopoverAnchor>
 			<PopoverContent
 				align="center"
