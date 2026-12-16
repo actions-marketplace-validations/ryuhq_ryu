@@ -1,38 +1,51 @@
 name: Feature request
-description: Suggest a capability for the open-source core.
-labels: ["enhancement", "triage"]
+description: A new feature or an improvement.
+labels:
+  - type:feature
+type: Feature
 body:
   - type: markdown
     attributes:
-      value: |
-        For anything non-trivial, a quick [Discussion](https://github.com/amajorai/ryu/discussions)
-        first is often faster than a full issue — we can agree on the shape before you or we build it.
+      value: This tracker covers Core, Gateway, CLI, SDK and docs. For the desktop, web and mobile apps, use [ryuhq.com/contact](https://ryuhq.com/contact).
   - type: textarea
     id: problem
     attributes:
-      label: What problem does this solve?
-      description: Start with the pain, not the solution. Who hits it, and when?
+      label: Problem
+      description: Who is affected, and what they can't do today.
     validations:
       required: true
   - type: textarea
-    id: proposal
+    id: expected
     attributes:
-      label: Proposed solution
+      label: Expected result
+      description: How it works once this is done.
     validations:
       required: true
   - type: dropdown
-    id: layer
+    id: area
     attributes:
-      label: Which layer? (best guess)
-      description: "Core = *what runs*. Gateway = *what's allowed / measured / paid for*."
+      label: Area
       options:
-        - Core (orchestration — agents, sessions, workflows, tools)
-        - Gateway (governance — routing, firewall, budgets, audit)
-        - SDK / CLI / docs
+        - Core
+        - Gateway
+        - CLI
+        - SDK
+        - Docs
         - Not sure
     validations:
       required: true
   - type: textarea
-    id: alternatives
+    id: scope
     attributes:
-      label: Alternatives considered
+      label: Scope
+      description: What is included, and what is not.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What someone can check on the live version.
+      placeholder: '- [ ] ...'
+  - type: textarea
+    id: examples
+    attributes:
+      label: Mock-ups or examples
