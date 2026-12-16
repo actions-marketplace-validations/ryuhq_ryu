@@ -6,9 +6,6 @@ contact_links:
   - name: Questions and help
     url: https://ryuhq.com/discord
     about: Ask on the Ryu Discord.
-  - name: Report a security problem
-    url: https://ryuhq.com/contact
-    about: Report it privately, not in a public issue.
   - name: Desktop, web and mobile app support
     url: https://ryuhq.com/contact
     about: Help with the Ryu apps.
