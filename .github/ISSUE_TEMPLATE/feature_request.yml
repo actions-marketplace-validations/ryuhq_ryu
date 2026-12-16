@@ -1,12 +1,9 @@
 name: Feature request
 description: A new feature or an improvement.
 labels:
-  - type:feature
+  - enhancement
 type: Feature
 body:
-  - type: markdown
-    attributes:
-      value: This tracker covers Core, Gateway, CLI, SDK and docs. For the desktop, web and mobile apps, use [ryuhq.com/contact](https://ryuhq.com/contact).
   - type: textarea
     id: problem
     attributes:
@@ -15,37 +12,34 @@ body:
     validations:
       required: true
   - type: textarea
-    id: expected
+    id: want
     attributes:
-      label: Expected result
-      description: How it works once this is done.
+      label: What you want
+      description: How it should work once this is done.
     validations:
       required: true
   - type: dropdown
-    id: area
+    id: where
     attributes:
-      label: Area
+      label: Where
       options:
         - Core
         - Gateway
         - CLI
         - SDK
         - Docs
-        - Not sure
-    validations:
-      required: true
-  - type: textarea
-    id: scope
-    attributes:
-      label: Scope
-      description: What is included, and what is not.
+        - Other
   - type: textarea
     id: done
     attributes:
       label: Done when
-      description: What someone can check on the live version.
-      placeholder: '- [ ] ...'
+      description: Things someone can check once it ships, one per line.
+      placeholder: |-
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
   - type: textarea
-    id: examples
+    id: mockups
     attributes:
-      label: Mock-ups or examples
+      label: Screenshots or mock-ups

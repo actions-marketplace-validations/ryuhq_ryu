@@ -1,39 +1,32 @@
 name: Task
-description: Planned work that is neither a bug nor a feature, such as upkeep, docs or tests.
-labels:
-  - type:chore
+description: Upkeep, docs, tests or other planned work that is not a bug or a feature.
 type: Task
 body:
   - type: textarea
-    id: work
+    id: what
     attributes:
-      label: What needs doing
-    validations:
-      required: true
-  - type: textarea
-    id: why
-    attributes:
-      label: Why
+      label: What and why
+      description: The work, and why it is needed.
     validations:
       required: true
   - type: dropdown
-    id: area
+    id: where
     attributes:
-      label: Area
+      label: Where
       options:
         - Core
         - Gateway
         - CLI
         - SDK
         - Docs
-        - Not sure
-    validations:
-      required: true
+        - Other
   - type: textarea
     id: done
     attributes:
       label: Done when
-      description: What someone can check once it is finished.
-      placeholder: '- [ ] ...'
+      description: Things someone can check once it is finished, one per line.
+      placeholder: |-
+        - [ ] ...
+        - [ ] ...
     validations:
       required: true

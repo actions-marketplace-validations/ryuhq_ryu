@@ -1,7 +1,7 @@
 name: Bug report
 description: Something is broken or behaves wrongly.
 labels:
-  - type:bug
+  - bug
 type: Bug
 body:
   - type: markdown
@@ -10,14 +10,8 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What happens
+      label: What happened
       description: Include the exact error text if there is one.
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: What should happen instead
     validations:
       required: true
   - type: textarea
@@ -26,33 +20,40 @@ body:
       label: Steps to reproduce
       placeholder: |-
         1. Run cargo build --release in apps/gateway
-        2. Send a request to :7981/v1/chat/completions
+        2. Send a request to /v1/chat/completions
         3. ...
     validations:
       required: true
-  - type: dropdown
-    id: area
+  - type: textarea
+    id: expected
     attributes:
-      label: Area
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
       options:
         - Core
         - Gateway
         - CLI
         - SDK
         - Docs
-        - Not sure
-    validations:
-      required: true
+        - Other
   - type: input
     id: version
     attributes:
-      label: Version and system
-      description: Release or commit, plus system and processor.
-      placeholder: v0.1.0, macOS 14 arm64
-    validations:
-      required: true
+      label: Version or build
+      description: Release or commit.
+      placeholder: v0.1.0
   - type: textarea
     id: evidence
     attributes:
-      label: Logs or screenshots
-      description: Remove passwords, keys, tokens and private details first.
+      label: Screenshots or logs
+      description: Crop out private details. Never paste passwords, tokens or IP addresses.
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS and browser
+      placeholder: Windows 11, Chrome
